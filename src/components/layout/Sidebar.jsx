@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Zap,
+  LogOut,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -22,7 +23,7 @@ const NAV_ITEMS = [
 ];
 
 function Sidebar() {
-  const { activePage, setActivePage, sidebarOpen, setSidebarOpen, profile } = useApp();
+  const { activePage, setActivePage, sidebarOpen, setSidebarOpen, profile, logout } = useApp();
 
   const initials = profile?.name
     ? profile.name
@@ -119,6 +120,16 @@ function Sidebar() {
                 </span>
               </div>
             )}
+          </button>
+
+          <button
+            type="button"
+            className="sidebar-logout-btn"
+            onClick={logout}
+            title={!sidebarOpen ? 'Sign Out' : undefined}
+          >
+            <LogOut size={16} aria-hidden="true" />
+            {sidebarOpen && <span>Sign Out</span>}
           </button>
         </div>
       </aside>

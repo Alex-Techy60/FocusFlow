@@ -40,16 +40,20 @@ function Sessions() {
   const [editSession, setEditSession] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
-  const handleSave = (data) => {
-    if (editSession) {
-      updateSession(editSession.id, data);
-      notify('Session updated.', 'success');
-    } else {
-      addSession(data);
-      notify('Session created.', 'success');
+  const handleSave = async (data) => {
+    try {
+      if (editSession) {
+        await updateSession(editSession.id, data);
+        notify('Session updated.', 'success');
+      } else {
+        await addSession(data);
+        notify('Session created.', 'success');
+      }
+      setShowForm(false);
+      setEditSession(null);
+    } catch {
+      // Error toast handled in AppContext
     }
-    setShowForm(false);
-    setEditSession(null);
   };
 
   return (

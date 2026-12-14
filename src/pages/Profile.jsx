@@ -42,23 +42,27 @@ function Profile() {
     : 0;
   const totalCompleted = data.reduce((s, d) => s + d.completed, 0);
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     const res = validateProfile(form);
     if (!res.valid) {
       setErrors(res.errors);
       return;
     }
-    updateProfile({
-      name: form.name.trim(),
-      age: String(form.age || '').trim(),
-      profession: form.profession,
-      email: form.email.trim(),
-      bio: form.bio.trim(),
-    });
-    setEditing(false);
-    setErrors({});
-    notify('Profile updated.', 'success');
+    try {
+      await updateProfile({
+        name: form.name.trim(),
+        age: String(form.age || '').trim(),
+        profession: form.profession,
+        email: form.email.trim(),
+        bio: form.bio.trim(),
+      });
+      setEditing(false);
+      setErrors({});
+      notify('Profile updated.', 'success');
+    } catch {
+      // Error toast handled in AppContext
+    }
   };
 
   const handleChange = (field, value) => {

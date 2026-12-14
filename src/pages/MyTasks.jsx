@@ -93,16 +93,20 @@ function MyTasks() {
             setShowForm(false);
             setEditTask(null);
           }}
-          onSave={(data) => {
-            if (editTask) {
-              updateMasterTask(editTask.id, data);
-              notify('Task updated.', 'success');
-            } else {
-              addMasterTask(data);
-              notify('Task created in library.', 'success');
+          onSave={async (data) => {
+            try {
+              if (editTask) {
+                await updateMasterTask(editTask.id, data);
+                notify('Task updated.', 'success');
+              } else {
+                await addMasterTask(data);
+                notify('Task created in library.', 'success');
+              }
+              setShowForm(false);
+              setEditTask(null);
+            } catch {
+              // Error toast handled in AppContext
             }
-            setShowForm(false);
-            setEditTask(null);
           }}
         />
       )}

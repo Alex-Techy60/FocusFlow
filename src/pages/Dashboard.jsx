@@ -98,10 +98,14 @@ function Dashboard() {
         <div className="dashboard-main-column">
           {showForm && (
             <QuickAddForm
-              onAdd={(data) => {
-                addNewTaskToDay(data, today);
-                setShowForm(false);
-                notify('Task added to today\'s plan.', 'success');
+              onAdd={async (data) => {
+                try {
+                  await addNewTaskToDay(data, today);
+                  setShowForm(false);
+                  notify('Task added to today\'s plan.', 'success');
+                } catch {
+                  // Error toast handled in AppContext
+                }
               }}
               onClose={() => setShowForm(false)}
             />
