@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
+import { ToastContainer } from '../ui/ToastContainer';
 import Header from './Header';
 import Sidebar from './Sidebar';
 import './Layout.css';
@@ -16,6 +17,7 @@ function Layout({ children }) {
           {children}
         </main>
       </div>
+      <ToastContainer />
     </div>
   );
 }

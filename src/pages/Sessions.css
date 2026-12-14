@@ -1,57 +1,43 @@
 /* Sessions page */
 
-.sessions-empty {
-  max-width: 480px;
-  margin: 0 auto;
-}
-
 .sessions-timeline-layout {
   display: grid;
   grid-template-columns: 1fr 320px;
-  gap: 24px;
+  gap: var(--space-6);
   align-items: start;
 }
 
 .sessions-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3);
 }
 
 .session-card {
-  background: #fff;
-  border: 1.5px solid #e2e8f0;
-  border-left: 4px solid var(--session-color, #3b82f6);
-  border-radius: 14px;
-  padding: 18px 20px;
+  border-left: 4px solid var(--session-color, var(--color-brand-600));
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  transition: box-shadow 0.15s ease;
-}
-
-.session-card:hover {
-  box-shadow: 0 4px 16px rgba(15,23,42,0.07);
+  gap: var(--space-3);
 }
 
 .session-card-header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .session-color-dot {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   flex-shrink: 0;
 }
 
 .session-label {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-md);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text-primary);
   flex: 1;
 }
 
@@ -62,30 +48,30 @@
 
 .session-desc {
   margin: 0;
-  font-size: 0.875rem;
-  color: #64748b;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
 .session-slots {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .session-slot-pill {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 999px;
+  background-color: var(--color-bg-canvas);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-full);
 }
 
 .slot-time {
-  font-size: 0.82rem;
+  font-size: var(--text-xs);
   font-weight: 600;
-  color: #334155;
+  color: var(--color-text-secondary);
 }
 
 .session-days {
@@ -96,33 +82,29 @@
 
 .day-chip {
   padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 0.75rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
   font-weight: 600;
-  background: #f1f5f9;
-  color: #94a3b8;
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-subtle);
 }
 
 .day-active {
-  background: #eff6ff;
-  color: #2563eb;
+  background-color: var(--color-brand-50);
+  color: var(--color-brand-700);
 }
 
 /* Week grid panel */
 .week-grid-panel {
-  background: #fff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 18px;
   position: sticky;
-  top: 28px;
+  top: calc(var(--header-height) + var(--space-6));
 }
 
 .panel-title {
-  margin: 0 0 14px;
-  font-size: 0.85rem;
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -141,9 +123,9 @@
 }
 
 .week-day-label {
-  font-size: 0.65rem;
+  font-size: 11px;
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   text-transform: uppercase;
 }
 
@@ -162,53 +144,44 @@
 
 .week-slot span {
   display: block;
-  font-size: 0.6rem;
+  font-size: 10px;
   font-weight: 700;
-  color: #fff;
+  color: var(--color-text-inverse);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: center;
 }
 
-/* Session form */
+/* Session form inside Modal */
 .session-form {
-  background: #fff;
-  border-radius: 18px;
-  padding: 24px;
-  width: 100%;
-  max-width: 540px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  box-shadow: 0 20px 60px rgba(15,23,42,0.18);
-  max-height: 90vh;
-  overflow-y: auto;
+  gap: var(--space-4);
 }
 
 .color-picker {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .color-swatch {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 2.5px solid transparent;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-full);
+  border: 2px solid transparent;
   cursor: pointer;
-  transition: transform 0.1s ease, border-color 0.1s ease;
-  outline: none;
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
 }
 
 .color-swatch:hover {
-  transform: scale(1.15);
+  transform: scale(1.12);
 }
 
 .color-selected {
-  border-color: #0f172a;
-  transform: scale(1.1);
+  border-color: var(--color-text-primary);
+  box-shadow: 0 0 0 2px var(--color-bg-surface) inset;
 }
 
 .day-selector {
@@ -219,52 +192,44 @@
 
 .day-toggle {
   padding: 5px 11px;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 999px;
-  background: #f8fafc;
-  color: #64748b;
-  font-family: inherit;
-  font-size: 0.8rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background-color: var(--color-bg-canvas);
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--transition-fast);
 }
 
 .day-toggle-active {
-  background: #0f172a;
-  border-color: #0f172a;
-  color: #fff;
+  background-color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+  color: var(--color-text-inverse);
 }
 
 .slots-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.slots-header label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #475569;
 }
 
 .slot-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: var(--space-2);
 }
 
 .time-input {
   width: auto;
   flex: 1;
-  font-size: 0.875rem;
 }
 
 .slot-dash {
-  color: #94a3b8;
-  font-size: 1rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
   flex-shrink: 0;
 }
 
@@ -272,6 +237,7 @@
   .sessions-timeline-layout {
     grid-template-columns: 1fr;
   }
+
   .week-grid-panel {
     position: static;
   }

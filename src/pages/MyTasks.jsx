@@ -1,17 +1,56 @@
 import React, { useState } from 'react';
+import {
+  Plus,
+  Search,
+  Pencil,
+  Trash2,
+  Check,
+  ClipboardList,
+} from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { VALID_CATEGORIES, VALID_PRIORITIES } from '../utils/storage';
+import { validateTask } from '../utils/validation';
+import {
+  Button,
+  Input,
+  Textarea,
+  Select,
+  Card,
+  Badge,
+  PageHeader,
+  EmptyState,
+  Modal,
+  ConfirmDialog,
+} from '../components/ui';
 import './MyTasks.css';
 
-const CATEGORIES = ['All', 'Work', 'Study', 'Personal', 'Health', 'General'];
-const PRIORITIES = ['All', 'High', 'Medium', 'Low'];
+const FILTER_CATEGORIES = ['All', ...VALID_CATEGORIES];
+const FILTER_PRIORITIES = ['All', ...VALID_PRIORITIES];
+
+const PRIORITY_BADGE = {
+  High: 'danger',
+  Medium: 'warning',
+  Low: 'success',
+};
 
 function MyTasks() {
-  const { masterTasks, dailyPlans, addMasterTask, updateMasterTask, deleteMasterTask, addTaskToDay, todayKey } = useApp();
+  const {
+    masterTasks,
+    dailyPlans,
+    addMasterTask,
+    updateMasterTask,
+    deleteMasterTask,
+    addTaskToDay,
+    todayKey,
+    notify,
+  } = useApp();
+
   const [filterCat, setFilterCat] = useState('All');
   const [filterPri, setFilterPri] = useState('All');
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editTask, setEditTask] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const today = todayKey();
   const todayIds = new Set(dailyPlans[today] || []);
@@ -24,47 +63,79 @@ function MyTasks() {
   });
 
   const handleAddToToday = (taskId) => {
-    addTaskToDay(taskId, todayKey());
+    addTaskToDay(taskId, today);
+    notify('Added task to today\'s plan.', 'success');
   };
 
   return (
     <div className="page-container">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">My Tasks</h1>
-          <p className="page-subtitle">Your complete task library — add tasks to any day's plan</p>
-        </div>
-        <button className="btn-primary" onClick={() => { setEditTask(null); setShowForm(true); }}>
-          <span>+</span> New Task
-        </button>
-      </div>
+      <PageHeader
+        title="My Tasks"
+        subtitle="Your master task library — organize and schedule tasks into any day"
+        actions={
+          <Button
+            variant="primary"
+            onClick={() => {
+              setEditTask(null);
+              setShowForm(true);
+            }}
+          >
+            <Plus size={16} />
+            <span>New Task</span>
+          </Button>
+        }
+      />
 
       {showForm && (
-        <TaskLibraryForm
+        <TaskLibraryModal
           initialTask={editTask}
-          onClose={() => { setShowForm(false); setEditTask(null); }}
+          onClose={() => {
+            setShowForm(false);
+            setEditTask(null);
+          }}
           onSave={(data) => {
-            if (editTask) updateMasterTask(editTask.id, data);
-            else addMasterTask(data);
+            if (editTask) {
+              updateMasterTask(editTask.id, data);
+              notify('Task updated.', 'success');
+            } else {
+              addMasterTask(data);
+              notify('Task created in library.', 'success');
+            }
             setShowForm(false);
             setEditTask(null);
           }}
         />
       )}
 
-      {/* Filters */}
-      <div className="filters-row">
-        <input
-          className="search-input"
-          type="text"
-          placeholder="🔍  Search tasks…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+      {deleteTarget && (
+        <ConfirmDialog
+          title="Delete Task"
+          message={`Are you sure you want to delete "${deleteTarget.title}"? This will also remove it from all daily plans and historical records.`}
+          confirmLabel="Delete Task"
+          onConfirm={() => {
+            deleteMasterTask(deleteTarget.id);
+            setDeleteTarget(null);
+            notify('Task deleted.', 'info');
+          }}
+          onCancel={() => setDeleteTarget(null)}
         />
-        <div className="filter-chips">
-          {CATEGORIES.map((c) => (
+      )}
+
+      <div className="filters-row">
+        <div className="filter-search-wrap">
+          <Input
+            icon={<Search size={15} />}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search tasks..."
+            aria-label="Search tasks"
+          />
+        </div>
+        <div className="filter-chips" role="group" aria-label="Filter by category">
+          {FILTER_CATEGORIES.map((c) => (
             <button
               key={c}
+              type="button"
               className={`chip ${filterCat === c ? 'chip-active' : ''}`}
               onClick={() => setFilterCat(c)}
             >
@@ -72,11 +143,12 @@ function MyTasks() {
             </button>
           ))}
         </div>
-        <div className="filter-chips">
-          {PRIORITIES.map((p) => (
+        <div className="filter-chips" role="group" aria-label="Filter by priority">
+          {FILTER_PRIORITIES.map((p) => (
             <button
               key={p}
-              className={`chip priority-chip-${p.toLowerCase()} ${filterPri === p ? 'chip-active' : ''}`}
+              type="button"
+              className={`chip ${filterPri === p ? 'chip-active' : ''}`}
               onClick={() => setFilterPri(p)}
             >
               {p}
@@ -86,118 +158,160 @@ function MyTasks() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-icon">📋</div>
-          <h3>No tasks found</h3>
-          <p>{masterTasks.length === 0 ? 'Create your first task to get started!' : 'Try adjusting your filters.'}</p>
-        </div>
+        <EmptyState
+          icon={<ClipboardList size={22} />}
+          title={masterTasks.length === 0 ? 'No tasks in your library yet' : 'No matching tasks'}
+          description={
+            masterTasks.length === 0
+              ? 'Create your first reusable task to build your personal productivity library.'
+              : 'Try adjusting your search query or category/priority filters.'
+          }
+          action={
+            masterTasks.length === 0 ? (
+              <Button variant="primary" onClick={() => setShowForm(true)}>
+                <Plus size={16} />
+                <span>Create First Task</span>
+              </Button>
+            ) : null
+          }
+        />
       ) : (
         <div className="task-library-grid">
-          {filtered.map((task) => (
-            <div key={task.id} className="library-task-card">
-              <div className="library-task-top">
-                <span className={`priority-dot priority-dot-${(task.priority || 'medium').toLowerCase()}`}></span>
-                <span className="library-task-title">{task.title}</span>
-              </div>
-              {task.description && (
-                <p className="library-task-desc">{task.description}</p>
-              )}
-              <div className="library-task-footer">
-                <span className="badge badge-cat">{task.category || 'General'}</span>
-                <span className={`badge badge-pri badge-pri-${(task.priority || 'medium').toLowerCase()}`}>
-                  {task.priority || 'Medium'}
-                </span>
-                <span className="library-task-date">Created {task.createdAt || '—'}</span>
-              </div>
-              <div className="library-task-actions">
-                <button
-                  className={`btn-add-to-today ${todayIds.has(task.id) ? 'btn-in-today' : ''}`}
-                  onClick={() => handleAddToToday(task.id)}
-                  disabled={todayIds.has(task.id)}
-                  title={todayIds.has(task.id) ? "Already in today's plan" : "Add to today's plan"}
-                >
-                  {todayIds.has(task.id) ? "✓ In Today's Plan" : "➕ Add to Today"}
-                </button>
-                <button
-                  className="btn-icon-sm btn-edit"
-                  onClick={() => { setEditTask(task); setShowForm(true); }}
-                  title="Edit"
-                >✏️</button>
-                <button
-                  className="btn-icon-sm btn-delete"
-                  onClick={() => deleteMasterTask(task.id)}
-                  title="Delete"
-                >🗑️</button>
-              </div>
-            </div>
-          ))}
+          {filtered.map((task) => {
+            const inToday = todayIds.has(task.id);
+            const pri = task.priority || 'Medium';
+            return (
+              <Card key={task.id} interactive className="library-task-card">
+                <div className="library-task-top">
+                  <span className={`priority-dot priority-dot-${pri.toLowerCase()}`} />
+                  <span className="library-task-title">{task.title}</span>
+                </div>
+
+                {task.description && (
+                  <p className="library-task-desc">{task.description}</p>
+                )}
+
+                <div className="library-task-footer">
+                  <Badge variant="neutral">{task.category || 'General'}</Badge>
+                  <Badge variant={PRIORITY_BADGE[pri] || 'warning'}>{pri}</Badge>
+                  {task.createdAt && (
+                    <span className="library-task-date">Created {task.createdAt}</span>
+                  )}
+                </div>
+
+                <div className="library-task-actions">
+                  <Button
+                    variant={inToday ? 'secondary' : 'primary'}
+                    size="sm"
+                    className="btn-add-to-today"
+                    onClick={() => handleAddToToday(task.id)}
+                    disabled={inToday}
+                    title={inToday ? 'Already in today\'s plan' : 'Add to today\'s plan'}
+                  >
+                    {inToday ? <Check size={14} /> : <Plus size={14} />}
+                    <span>{inToday ? 'In Today\'s Plan' : 'Add to Today'}</span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    onClick={() => {
+                      setEditTask(task);
+                      setShowForm(true);
+                    }}
+                    aria-label="Edit task"
+                    title="Edit task"
+                  >
+                    <Pencil size={15} />
+                  </Button>
+                  <Button
+                    variant="danger-ghost"
+                    size="sm"
+                    iconOnly
+                    onClick={() => setDeleteTarget(task)}
+                    aria-label="Delete task"
+                    title="Delete task"
+                  >
+                    <Trash2 size={15} />
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>
   );
 }
 
-function TaskLibraryForm({ initialTask, onClose, onSave }) {
+function TaskLibraryModal({ initialTask, onClose, onSave }) {
   const [title, setTitle] = useState(initialTask?.title || '');
   const [description, setDescription] = useState(initialTask?.description || '');
   const [category, setCategory] = useState(initialTask?.category || 'Work');
   const [priority, setPriority] = useState(initialTask?.priority || 'Medium');
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!title.trim()) { setError('Task title is required.'); return; }
-    onSave({ title: title.trim(), description: description.trim(), category, priority, completed: false });
+    const res = validateTask({ title, description, category, priority });
+    if (!res.valid) {
+      setErrors(res.errors);
+      return;
+    }
+    onSave({ title, description, category, priority });
   };
 
   return (
-    <div className="form-overlay" onClick={onClose}>
-      <form className="task-lib-form" onSubmit={handleSubmit} onClick={(e) => e.stopPropagation()} noValidate>
-        <div className="form-header">
-          <h3>{initialTask ? 'Edit Task' : 'Create New Task'}</h3>
-          <button type="button" className="close-btn" onClick={onClose}>×</button>
-        </div>
-        <div className="form-group">
-          <label>Task Title <span className="req">*</span></label>
-          <input
-            className={`form-input ${error ? 'input-error' : ''}`}
-            value={title}
-            onChange={(e) => { setTitle(e.target.value); setError(''); }}
-            placeholder="e.g., Review project proposal"
-            autoFocus
-          />
-          {error && <span className="form-error">{error}</span>}
-        </div>
-        <div className="form-group">
-          <label>Description</label>
-          <textarea
-            className="form-input form-textarea"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Optional details…"
-            rows={3}
-          />
-        </div>
+    <Modal
+      title={initialTask ? 'Edit Task' : 'Create New Task'}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" form="task-lib-form" variant="primary">
+            {initialTask ? 'Save Changes' : 'Create Task'}
+          </Button>
+        </>
+      }
+    >
+      <form id="task-lib-form" className="task-lib-form" onSubmit={handleSubmit} noValidate>
+        <Input
+          label="Task Title"
+          required
+          value={title}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            if (errors.title) setErrors((p) => ({ ...p, title: '' }));
+          }}
+          error={errors.title}
+          placeholder="e.g., Review project proposal"
+          autoFocus
+        />
+        <Textarea
+          label="Description"
+          value={description}
+          onChange={(e) => {
+            setDescription(e.target.value);
+            if (errors.description) setErrors((p) => ({ ...p, description: '' }));
+          }}
+          error={errors.description}
+          placeholder="Optional details..."
+          rows={3}
+        />
         <div className="form-row">
-          <div className="form-group">
-            <label>Category</label>
-            <select className="form-input" value={category} onChange={(e) => setCategory(e.target.value)}>
-              {['Work','Study','Personal','Health','General'].map(c => <option key={c}>{c}</option>)}
-            </select>
-          </div>
-          <div className="form-group">
-            <label>Priority</label>
-            <select className="form-input" value={priority} onChange={(e) => setPriority(e.target.value)}>
-              {['High','Medium','Low'].map(p => <option key={p}>{p}</option>)}
-            </select>
-          </div>
-        </div>
-        <div className="form-actions">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn-primary">{initialTask ? 'Save Changes' : 'Create Task'}</button>
+          <Select label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+            {VALID_CATEGORIES.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </Select>
+          <Select label="Priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
+            {VALID_PRIORITIES.map((p) => (
+              <option key={p} value={p}>{p}</option>
+            ))}
+          </Select>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }
 

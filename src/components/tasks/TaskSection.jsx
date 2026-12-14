@@ -1,5 +1,6 @@
-import React, { useState } from "react";
-import TaskList from "./TaskList";
+import React, { useState } from 'react';
+import { CheckCircle2, ClipboardList } from 'lucide-react';
+import TaskList from './TaskList';
 import './Task.css';
 
 function TaskSection({ tasks = [], onToggle, onRemove }) {
@@ -7,17 +8,18 @@ function TaskSection({ tasks = [], onToggle, onRemove }) {
 
   const pendingTasks = tasks.filter((t) => !t.completed);
   const completedTasks = tasks.filter((t) => t.completed);
-  const allTasks = tasks;
 
   const filteredTasks =
-    status === 'pending' ? pendingTasks :
-    status === 'completed' ? completedTasks :
-    allTasks;
+    status === 'pending'
+      ? pendingTasks
+      : status === 'completed'
+      ? completedTasks
+      : tasks;
 
   const tabs = [
-    { id: 'pending',   label: 'Pending',   count: pendingTasks.length },
+    { id: 'pending', label: 'Pending', count: pendingTasks.length },
     { id: 'completed', label: 'Completed', count: completedTasks.length },
-    { id: 'all',       label: 'All',       count: allTasks.length },
+    { id: 'all', label: 'All', count: tasks.length },
   ];
 
   return (
@@ -42,13 +44,22 @@ function TaskSection({ tasks = [], onToggle, onRemove }) {
 
       {filteredTasks.length === 0 ? (
         <div className="task-list-empty">
-          {status === 'pending' && tasks.length > 0
-            ? '🎉 All tasks completed for today!'
-            : status === 'completed' && tasks.length > 0
-            ? 'No completed tasks yet.'
-            : tasks.length === 0
-            ? 'No tasks in today\'s plan. Add a task above!'
-            : 'No tasks here.'}
+          {status === 'pending' && tasks.length > 0 ? (
+            <>
+              <CheckCircle2 size={22} color="var(--color-success-600)" aria-hidden="true" />
+              <span>All tasks completed for today.</span>
+            </>
+          ) : status === 'completed' && tasks.length > 0 ? (
+            <>
+              <ClipboardList size={22} color="var(--color-text-subtle)" aria-hidden="true" />
+              <span>No completed tasks yet.</span>
+            </>
+          ) : (
+            <>
+              <ClipboardList size={22} color="var(--color-text-subtle)" aria-hidden="true" />
+              <span>No tasks in today&apos;s plan yet. Add a task or pick from your library.</span>
+            </>
+          )}
         </div>
       ) : (
         <TaskList tasks={filteredTasks} onToggle={onToggle} onRemove={onRemove} />

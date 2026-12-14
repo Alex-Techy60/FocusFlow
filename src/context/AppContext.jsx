@@ -1,129 +1,146 @@
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { getTodayKey, isValidDateKey } from '../utils/date';
+import {
+  STORAGE_KEYS,
+  DEFAULT_PROFILE,
+  loadStorage,
+  saveStorage,
+  sanitizeMasterTasks,
+  sanitizeDailyPlans,
+  sanitizeDailyProgress,
+  sanitizeSessions,
+  sanitizeProfile,
+} from '../utils/storage';
 
 const AppContext = createContext(null);
 
-const useApp = () => {
+export const useApp = () => {
   const context = useContext(AppContext);
-  if (!context) throw new Error("useApp must be used within AppProvider");
+  if (!context) throw new Error('useApp must be used within AppProvider');
   return context;
 };
 
-function loadFromStorage(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function saveToStorage(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {}
-}
-
-const todayKey = () => {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-};
-
-function AppProvider({ children }) {
-  // ── Master task library (all tasks ever created) ──────────────────────────
+export function AppProvider({ children }) {
+  // ── Master task library (no `completed` flag — single source of truth is dailyProgress) ──
   const [masterTasks, setMasterTasks] = useState(() =>
-    loadFromStorage("ff_masterTasks", [])
+    loadStorage(STORAGE_KEYS.MASTER_TASKS, [], sanitizeMasterTasks)
   );
 
-  // ── Daily plans: { [dateKey]: taskId[] } ──────────────────────────────────
+  // ── Daily plans: { [YYYY-MM-DD]: taskId[] } ──────────────────────────────────────────────
   const [dailyPlans, setDailyPlans] = useState(() =>
-    loadFromStorage("ff_dailyPlans", {})
+    loadStorage(STORAGE_KEYS.DAILY_PLANS, {}, sanitizeDailyPlans)
   );
 
-  // ── Daily snapshots: { [dateKey]: { [taskId]: completed } } ───────────────
+  // ── Daily completion records: { [YYYY-MM-DD]: { [taskId]: boolean } } ────────────────────
   const [dailyProgress, setDailyProgress] = useState(() =>
-    loadFromStorage("ff_dailyProgress", {})
+    loadStorage(STORAGE_KEYS.DAILY_PROGRESS, {}, sanitizeDailyProgress)
   );
 
-  // ── Sessions: [{ id, label, timeSlots: [{start,end}] }] ───────────────────
+  // ── Sessions: [{ id, label, description, color, days, timeSlots }] ───────────────────────
   const [sessions, setSessions] = useState(() =>
-    loadFromStorage("ff_sessions", [])
+    loadStorage(STORAGE_KEYS.SESSIONS, [], sanitizeSessions)
   );
 
-  // ── Profile ───────────────────────────────────────────────────────────────
+  // ── Profile ──────────────────────────────────────────────────────────────────────────────
   const [profile, setProfile] = useState(() =>
-    loadFromStorage("ff_profile", {
-      name: "",
-      age: "",
-      profession: "",
-      email: "",
-      bio: "",
-      avatar: "",
-    })
+    loadStorage(STORAGE_KEYS.PROFILE, { ...DEFAULT_PROFILE }, sanitizeProfile)
   );
 
-  // ── Current navigation page ───────────────────────────────────────────────
-  const [activePage, setActivePage] = useState("Dashboard");
+  // ── Navigation & UI state ────────────────────────────────────────────────────────────────
+  const [activePage, setActivePage] = useState('Dashboard');
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    loadStorage(STORAGE_KEYS.SIDEBAR_OPEN, true)
+  );
+  const [historyDate, setHistoryDateState] = useState(() => getTodayKey());
+  const [toasts, setToasts] = useState([]);
 
-  // ── Sidebar collapsed state ────────────────────────────────────────────────
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Persist to localStorage
+  useEffect(() => { saveStorage(STORAGE_KEYS.MASTER_TASKS, masterTasks); }, [masterTasks]);
+  useEffect(() => { saveStorage(STORAGE_KEYS.DAILY_PLANS, dailyPlans); }, [dailyPlans]);
+  useEffect(() => { saveStorage(STORAGE_KEYS.DAILY_PROGRESS, dailyProgress); }, [dailyProgress]);
+  useEffect(() => { saveStorage(STORAGE_KEYS.SESSIONS, sessions); }, [sessions]);
+  useEffect(() => { saveStorage(STORAGE_KEYS.PROFILE, profile); }, [profile]);
+  useEffect(() => { saveStorage(STORAGE_KEYS.SIDEBAR_OPEN, sidebarOpen); }, [sidebarOpen]);
 
-  // ── History date viewer ────────────────────────────────────────────────────
-  const [historyDate, setHistoryDate] = useState(todayKey());
+  const notify = useCallback((message, type = 'info') => {
+    const id = crypto.randomUUID();
+    setToasts((prev) => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3200);
+  }, []);
 
-  // persist to localStorage
-  useEffect(() => { saveToStorage("ff_masterTasks", masterTasks); }, [masterTasks]);
-  useEffect(() => { saveToStorage("ff_dailyPlans", dailyPlans); }, [dailyPlans]);
-  useEffect(() => { saveToStorage("ff_dailyProgress", dailyProgress); }, [dailyProgress]);
-  useEffect(() => { saveToStorage("ff_sessions", sessions); }, [sessions]);
-  useEffect(() => { saveToStorage("ff_profile", profile); }, [profile]);
+  const dismissToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
 
-  // ── Master task CRUD ───────────────────────────────────────────────────────
+  const setHistoryDate = useCallback((dateKey) => {
+    if (isValidDateKey(dateKey)) {
+      setHistoryDateState(dateKey);
+    }
+  }, []);
+
+  // ── Master task CRUD ─────────────────────────────────────────────────────────────────────
   const addMasterTask = useCallback((task) => {
     const id = crypto.randomUUID();
-    setMasterTasks((prev) => [{ id, ...task, createdAt: todayKey() }, ...prev]);
+    const cleanTask = {
+      id,
+      title: task.title.trim(),
+      description: (task.description || '').trim(),
+      category: task.category || 'General',
+      priority: task.priority || 'Medium',
+      createdAt: getTodayKey(),
+    };
+    setMasterTasks((prev) => [cleanTask, ...prev]);
     return id;
   }, []);
 
   const updateMasterTask = useCallback((id, updates) => {
     setMasterTasks((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, ...updates } : t))
+      prev.map((t) => {
+        if (t.id !== id) return t;
+        return {
+          ...t,
+          title: updates.title !== undefined ? updates.title.trim() : t.title,
+          description: updates.description !== undefined ? updates.description.trim() : t.description,
+          category: updates.category || t.category,
+          priority: updates.priority || t.priority,
+        };
+      })
     );
   }, []);
 
   const deleteMasterTask = useCallback((id) => {
     setMasterTasks((prev) => prev.filter((t) => t.id !== id));
-    // Remove from all daily plans
     setDailyPlans((prev) => {
-      const updated = { ...prev };
-      Object.keys(updated).forEach((date) => {
-        updated[date] = updated[date].filter((tid) => tid !== id);
-      });
+      const updated = {};
+      for (const [date, ids] of Object.entries(prev)) {
+        updated[date] = ids.filter((tid) => tid !== id);
+      }
       return updated;
     });
-    // Remove from daily progress snapshots
     setDailyProgress((prev) => {
-      const updated = { ...prev };
-      Object.keys(updated).forEach((date) => {
-        if (updated[date] && id in updated[date]) {
-          const { [id]: _, ...rest } = updated[date];
+      const updated = {};
+      for (const [date, map] of Object.entries(prev)) {
+        if (map && id in map) {
+          const { [id]: _, ...rest } = map;
           updated[date] = rest;
+        } else {
+          updated[date] = map;
         }
-      });
+      }
       return updated;
     });
   }, []);
 
-  // ── Daily plan management ──────────────────────────────────────────────────
-  const addTaskToDay = useCallback((taskId, dateKey = todayKey()) => {
+  // ── Daily plan management ────────────────────────────────────────────────────────────────
+  const addTaskToDay = useCallback((taskId, dateKey = getTodayKey()) => {
+    if (!isValidDateKey(dateKey)) return;
     setDailyPlans((prev) => {
       const existing = prev[dateKey] || [];
       if (existing.includes(taskId)) return prev;
       return { ...prev, [dateKey]: [...existing, taskId] };
     });
-    // init progress entry
     setDailyProgress((prev) => {
       const dayProg = prev[dateKey] || {};
       if (dayProg[taskId] !== undefined) return prev;
@@ -131,16 +148,31 @@ function AppProvider({ children }) {
     });
   }, []);
 
-  const removeTaskFromDay = useCallback((taskId, dateKey = todayKey()) => {
+  const removeTaskFromDay = useCallback((taskId, dateKey = getTodayKey()) => {
+    if (!isValidDateKey(dateKey)) return;
     setDailyPlans((prev) => ({
       ...prev,
       [dateKey]: (prev[dateKey] || []).filter((id) => id !== taskId),
     }));
+    setDailyProgress((prev) => {
+      const dayProg = prev[dateKey];
+      if (!dayProg || !(taskId in dayProg)) return prev;
+      const { [taskId]: _, ...rest } = dayProg;
+      return { ...prev, [dateKey]: rest };
+    });
   }, []);
 
-  const addNewTaskToDay = useCallback((task, dateKey = todayKey()) => {
+  const addNewTaskToDay = useCallback((task, dateKey = getTodayKey()) => {
+    if (!isValidDateKey(dateKey)) return null;
     const id = crypto.randomUUID();
-    const newTask = { id, ...task, createdAt: dateKey };
+    const newTask = {
+      id,
+      title: task.title.trim(),
+      description: (task.description || '').trim(),
+      category: task.category || 'General',
+      priority: task.priority || 'Medium',
+      createdAt: dateKey,
+    };
     setMasterTasks((prev) => [newTask, ...prev]);
     setDailyPlans((prev) => ({
       ...prev,
@@ -153,8 +185,9 @@ function AppProvider({ children }) {
     return id;
   }, []);
 
-  // ── Task completion toggle for a specific day ──────────────────────────────
-  const toggleTaskForDay = useCallback((taskId, dateKey = todayKey()) => {
+  // ── Task completion toggle scoped strictly to a specific dateKey ──────────────────────────
+  const toggleTaskForDay = useCallback((taskId, dateKey = getTodayKey()) => {
+    if (!isValidDateKey(dateKey)) return;
     setDailyProgress((prev) => {
       const dayProg = prev[dateKey] || {};
       return {
@@ -164,14 +197,15 @@ function AppProvider({ children }) {
     });
   }, []);
 
-  // ── Helper: get tasks for a specific day ──────────────────────────────────
+  // ── Derived selectors ────────────────────────────────────────────────────────────────────
   const getTasksForDay = useCallback(
-    (dateKey = todayKey()) => {
+    (dateKey = getTodayKey()) => {
       const ids = dailyPlans[dateKey] || [];
       const progress = dailyProgress[dateKey] || {};
+      const taskMap = new Map(masterTasks.map((t) => [t.id, t]));
       return ids
         .map((id) => {
-          const task = masterTasks.find((t) => t.id === id);
+          const task = taskMap.get(id);
           if (!task) return null;
           return { ...task, completed: Boolean(progress[id]) };
         })
@@ -180,25 +214,31 @@ function AppProvider({ children }) {
     [masterTasks, dailyPlans, dailyProgress]
   );
 
-  // ── Progress summary for all days ─────────────────────────────────────────
   const getProgressData = useCallback(() => {
+    const taskIdsSet = new Set(masterTasks.map((t) => t.id));
     return Object.keys(dailyPlans)
+      .filter((date) => isValidDateKey(date))
       .sort()
       .map((date) => {
-        const ids = dailyPlans[date] || [];
+        const ids = (dailyPlans[date] || []).filter((id) => taskIdsSet.has(id));
         const progress = dailyProgress[date] || {};
         const total = ids.length;
-        const completed = ids.filter((id) => progress[id]).length;
-        return { date, total, completed, pct: total ? Math.round((completed / total) * 100) : 0 };
-      });
-  }, [dailyPlans, dailyProgress]);
+        const completed = ids.filter((id) => Boolean(progress[id])).length;
+        return {
+          date,
+          total,
+          completed,
+          pct: total ? Math.round((completed / total) * 100) : 0,
+        };
+      })
+      .filter((d) => d.total > 0);
+  }, [dailyPlans, dailyProgress, masterTasks]);
 
-  // ── Sessions CRUD ──────────────────────────────────────────────────────────
+  // ── Sessions CRUD ────────────────────────────────────────────────────────────────────────
   const addSession = useCallback((session) => {
-    setSessions((prev) => [
-      { id: crypto.randomUUID(), ...session },
-      ...prev,
-    ]);
+    const id = crypto.randomUUID();
+    setSessions((prev) => [{ id, ...session }, ...prev]);
+    return id;
   }, []);
 
   const updateSession = useCallback((id, updates) => {
@@ -211,7 +251,7 @@ function AppProvider({ children }) {
     setSessions((prev) => prev.filter((s) => s.id !== id));
   }, []);
 
-  // ── Profile ────────────────────────────────────────────────────────────────
+  // ── Profile ──────────────────────────────────────────────────────────────────────────────
   const updateProfile = useCallback((updates) => {
     setProfile((prev) => ({ ...prev, ...updates }));
   }, []);
@@ -219,29 +259,22 @@ function AppProvider({ children }) {
   return (
     <AppContext.Provider
       value={{
-        // navigation
         activePage, setActivePage,
         sidebarOpen, setSidebarOpen,
         historyDate, setHistoryDate,
-        // master tasks
         masterTasks, addMasterTask, updateMasterTask, deleteMasterTask,
-        // daily
         dailyPlans, dailyProgress,
         addTaskToDay, removeTaskFromDay, addNewTaskToDay,
         toggleTaskForDay,
         getTasksForDay,
         getProgressData,
-        // sessions
         sessions, addSession, updateSession, deleteSession,
-        // profile
         profile, updateProfile,
-        // helpers
-        todayKey,
+        toasts, notify, dismissToast,
+        todayKey: getTodayKey,
       }}
     >
       {children}
     </AppContext.Provider>
   );
 }
-
-export { useApp, AppProvider };

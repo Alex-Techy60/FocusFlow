@@ -1,5 +1,12 @@
 import React, { useState } from 'react';
-import deleteIcon from '../../assets/delete-button.svg';
+import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
+import { Badge, Button } from '../ui';
+
+const PRIORITY_BADGE = {
+  High: 'danger',
+  Medium: 'warning',
+  Low: 'success',
+};
 
 function TaskItem({ task, onToggle, onRemove }) {
   const [expanded, setExpanded] = useState(false);
@@ -23,25 +30,28 @@ function TaskItem({ task, onToggle, onRemove }) {
 
         <div className="task-actions">
           {task.description && (
-            <button
-              type="button"
-              className="icon-button expand-btn"
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
               onClick={() => setExpanded((p) => !p)}
-              aria-label="Toggle description"
-              title="Details"
+              aria-label={expanded ? 'Hide description' : 'Show description'}
+              aria-expanded={expanded}
+              title={expanded ? 'Hide details' : 'Show details'}
             >
-              {expanded ? '▲' : '▼'}
-            </button>
+              {expanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            </Button>
           )}
-          <button
-            type="button"
-            className="icon-button delete-task-button"
+          <Button
+            variant="danger-ghost"
+            size="sm"
+            iconOnly
             onClick={() => onRemove && onRemove(task.id)}
-            aria-label="Remove from today"
+            aria-label="Remove from today's plan"
             title="Remove from today's plan"
           >
-            <img src={deleteIcon} alt="remove" className="action-icon" />
-          </button>
+            <Trash2 size={15} />
+          </Button>
         </div>
       </div>
 
@@ -50,12 +60,10 @@ function TaskItem({ task, onToggle, onRemove }) {
       )}
 
       <div className="task-item-footer">
-        <span className="task-badge task-category">{task.category || 'General'}</span>
-        <span className={`task-badge task-priority task-priority-${priority.toLowerCase()}`}>
-          {priority}
-        </span>
+        <Badge variant="neutral">{task.category || 'General'}</Badge>
+        <Badge variant={PRIORITY_BADGE[priority] || 'warning'}>{priority}</Badge>
         {task.createdAt && (
-          <span className="task-date">Created {task.createdAt}</span>
+          <span className="task-date">Added {task.createdAt}</span>
         )}
       </div>
     </div>

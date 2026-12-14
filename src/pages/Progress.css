@@ -2,74 +2,66 @@
 
 .progress-stats-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-3);
 }
 
 .stat-card {
-  background: #fff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 16px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  gap: var(--space-3);
 }
 
-.stat-card:hover {
-  border-color: var(--stat-color, #3b82f6);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.06);
-}
-
-.stat-icon {
-  font-size: 1.5rem;
-  line-height: 1;
+.stat-icon-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
 .stat-info {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+  min-width: 0;
 }
 
 .stat-value {
-  font-size: 1.4rem;
-  font-weight: 800;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--color-text-primary);
   line-height: 1.1;
 }
 
 .stat-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #0f172a;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
 }
 
 .stat-sub {
-  font-size: 0.7rem;
-  color: #94a3b8;
-  font-weight: 500;
+  font-size: 11px;
+  color: var(--color-text-subtle);
 }
 
 /* Bar chart */
 .progress-chart-card {
-  background: #fff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 24px;
+  padding: var(--space-6);
 }
 
 .chart-title {
-  margin: 0 0 20px;
-  font-size: 1rem;
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-md);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text-primary);
 }
 
 .bar-chart {
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   height: 220px;
 }
 
@@ -83,8 +75,8 @@
 }
 
 .y-label {
-  font-size: 0.72rem;
-  color: #94a3b8;
+  font-size: 11px;
+  color: var(--color-text-subtle);
   font-weight: 600;
 }
 
@@ -105,13 +97,13 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: #f1f5f9;
+  background-color: var(--color-bg-subtle);
 }
 
 .bars-container {
   display: flex;
   align-items: flex-end;
-  gap: 4px;
+  gap: 6px;
   height: 100%;
   padding-bottom: 24px;
   overflow-x: auto;
@@ -131,29 +123,29 @@
 
 .bar-col:hover .bar-tooltip {
   opacity: 1;
-  transform: translateY(-4px);
+  transform: translateX(-50%) translateY(-4px);
 }
 
 .bar-tooltip {
   position: absolute;
   bottom: calc(100% + 4px);
   left: 50%;
-  transform: translateX(-50%) translateY(0);
-  background: #0f172a;
-  color: #fff;
-  border-radius: 8px;
+  transform: translateX(-50%);
+  background-color: var(--color-sidebar-bg);
+  color: var(--color-text-inverse);
+  border-radius: var(--radius-md);
   padding: 6px 10px;
-  font-size: 0.72rem;
+  font-size: 11px;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
   z-index: 10;
   display: flex;
   flex-direction: column;
   gap: 2px;
   text-align: center;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  box-shadow: var(--shadow-md);
 }
 
 .bar {
@@ -165,19 +157,19 @@
 
 .bar-inner {
   width: 100%;
-  background: linear-gradient(180deg, #60a5fa, #3b82f6);
-  border-radius: 5px 5px 3px 3px;
+  background-color: var(--color-brand-500);
+  border-radius: 5px 5px 2px 2px;
   min-height: 4px;
-  transition: opacity 0.15s ease;
+  transition: background-color var(--transition-fast);
 }
 
 .bar-col:hover .bar-inner {
-  opacity: 0.85;
+  background-color: var(--color-brand-600);
 }
 
 .bar-label {
-  font-size: 0.65rem;
-  color: #94a3b8;
+  font-size: 11px;
+  color: var(--color-text-subtle);
   font-weight: 600;
   white-space: nowrap;
   text-align: center;
@@ -186,10 +178,7 @@
 
 /* Table */
 .progress-history-table {
-  background: #fff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 24px;
+  padding: var(--space-6);
 }
 
 .progress-table-wrap {
@@ -199,73 +188,45 @@
 .progress-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
 }
 
 .progress-table th {
   text-align: left;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 10px 12px;
-  border-bottom: 1.5px solid #f1f5f9;
+  border-bottom: 1px solid var(--color-border-default);
 }
 
 .progress-table td {
-  padding: 11px 12px;
-  color: #334155;
-  border-bottom: 1px solid #f8fafc;
+  padding: 12px;
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-bg-subtle);
 }
 
 .progress-table tbody tr:hover {
-  background: #f8fafc;
+  background-color: var(--color-bg-canvas);
 }
 
 .progress-table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.rate-badge {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.rate-excellent {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.rate-good {
-  background: #fef3c7;
-  color: #b45309;
-}
-
-.rate-low {
-  background: #fee2e2;
-  color: #b91c1c;
-}
-
-.rate-zero {
-  background: #f1f5f9;
-  color: #94a3b8;
-}
-
 .table-mini-bar {
-  width: 100px;
+  width: 110px;
   height: 6px;
-  background: #f1f5f9;
-  border-radius: 999px;
+  background-color: var(--color-bg-subtle);
+  border-radius: var(--radius-full);
   overflow: hidden;
 }
 
 .table-mini-fill {
   height: 100%;
-  background: linear-gradient(90deg, #60a5fa, #3b82f6);
-  border-radius: 999px;
-  transition: width 0.4s ease;
+  background-color: var(--color-brand-500);
+  border-radius: var(--radius-full);
+  transition: width 0.35s ease;
 }

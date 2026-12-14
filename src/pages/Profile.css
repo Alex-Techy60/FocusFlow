@@ -3,44 +3,35 @@
 .profile-layout {
   display: grid;
   grid-template-columns: 300px 1fr;
-  gap: 24px;
+  gap: var(--space-6);
   align-items: start;
 }
 
 .profile-card {
-  background: #fff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 20px;
-  padding: 28px 24px;
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
   position: sticky;
-  top: 28px;
+  top: calc(var(--header-height) + var(--space-6));
 }
 
 .profile-avatar {
-  width: 90px;
-  height: 90px;
-  border-radius: 50%;
+  width: 84px;
+  height: 84px;
+  border-radius: var(--radius-full);
   overflow: hidden;
   flex-shrink: 0;
-}
-
-.avatar-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .avatar-initials {
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-  color: #fff;
-  font-size: 1.75rem;
-  font-weight: 800;
+  background: linear-gradient(135deg, var(--color-brand-500), var(--color-accent-600));
+  color: var(--color-text-inverse);
+  font-size: var(--text-2xl);
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -50,128 +41,95 @@
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   width: 100%;
 }
 
 .profile-display-name {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: #0f172a;
-}
-
-.profile-profession {
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: #3b82f6;
-  background: #eff6ff;
-  padding: 3px 10px;
-  border-radius: 999px;
-  display: inline-block;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--color-text-primary);
 }
 
 .profile-email {
-  font-size: 0.82rem;
-  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
 
 .profile-bio {
-  font-size: 0.84rem;
-  color: #475569;
-  line-height: 1.5;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
   margin: 4px 0 0;
-  text-align: center;
 }
 
 .profile-stats {
   width: 100%;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .profile-stat {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 12px 10px;
+  background-color: var(--color-bg-canvas);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-2);
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .profile-stat-value {
-  font-size: 1.3rem;
-  font-weight: 800;
-  color: #0f172a;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--color-text-primary);
 }
 
 .profile-stat-label {
-  font-size: 0.7rem;
+  font-size: 11px;
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
 
 .profile-edit-btn {
   width: 100%;
-  justify-content: center;
-}
-
-.save-success {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 14px;
-  background: #dcfce7;
-  color: #15803d;
-  border-radius: 10px;
-  font-size: 0.84rem;
-  font-weight: 600;
-  width: 100%;
-  text-align: center;
-  animation: fadeIn 0.3s ease;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* Form panel */
 .profile-form-panel {
-  background: #fff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 20px;
-  padding: 28px;
+  padding: var(--space-6);
 }
 
 .form-section-title {
-  margin: 0 0 20px;
-  font-size: 1rem;
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-md);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text-primary);
 }
 
-/* Info view */
 .info-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .info-row {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 12px 14px;
-  background: #f8fafc;
-  border-radius: 10px;
-  border: 1px solid #f1f5f9;
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-bg-canvas);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-default);
 }
 
 .info-row-full {
@@ -179,65 +137,46 @@
 }
 
 .info-label {
-  font-size: 0.72rem;
+  font-size: 11px;
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
 .info-value {
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-text-primary);
 }
 
 .info-empty {
-  color: #cbd5e1;
-  font-weight: 500;
+  color: var(--color-text-subtle);
+  font-weight: 400;
 }
 
-/* Profile setup banner */
-.profile-setup-banner {
+.profile-setup-alert {
+  margin-top: var(--space-4);
+}
+
+.profile-setup-inner {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-  background: linear-gradient(135deg, #eff6ff, #f5f3ff);
-  border: 1.5px solid #bfdbfe;
-  border-radius: 14px;
-  margin-top: 8px;
+  justify-content: space-between;
+  gap: var(--space-4);
   flex-wrap: wrap;
 }
 
-.profile-setup-banner > span {
-  font-size: 1.5rem;
-}
-
-.profile-setup-banner > div {
-  flex: 1;
-  min-width: 0;
-}
-
-.profile-setup-banner strong {
-  display: block;
-  font-size: 0.9rem;
-  color: #0f172a;
-  font-weight: 700;
-}
-
-.profile-setup-banner p {
+.profile-setup-inner p {
   margin: 2px 0 0;
-  font-size: 0.82rem;
-  color: #64748b;
+  font-size: var(--text-sm);
 }
 
-/* Edit form */
 .profile-form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .form-group-full {
@@ -248,18 +187,17 @@
   .profile-layout {
     grid-template-columns: 1fr;
   }
+
   .profile-card {
     position: static;
   }
-  .info-grid {
-    grid-template-columns: 1fr;
-  }
-  .info-row-full {
-    grid-column: span 1;
-  }
+
+  .info-grid,
   .profile-form-grid {
     grid-template-columns: 1fr;
   }
+
+  .info-row-full,
   .form-group-full {
     grid-column: span 1;
   }

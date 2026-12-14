@@ -1,5 +1,15 @@
 import React from 'react';
+import {
+  CheckSquare,
+  CalendarDays,
+  BarChart3,
+  Flame,
+  Trophy,
+  TrendingUp,
+} from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { formatShortDate, diffCalendarDays } from '../utils/date';
+import { Card, Badge, PageHeader, EmptyState } from '../components/ui';
 import './Progress.css';
 
 function Progress() {
@@ -8,51 +18,87 @@ function Progress() {
 
   const totalTasks = masterTasks.length;
   const totalDays = data.length;
-  const avgPct = totalDays ? Math.round(data.reduce((sum, d) => sum + d.pct, 0) / totalDays) : 0;
-  const bestDay = data.length ? data.reduce((best, d) => d.pct > best.pct ? d : best, data[0]) : null;
+  const avgPct = totalDays
+    ? Math.round(data.reduce((sum, d) => sum + d.pct, 0) / totalDays)
+    : 0;
+  const bestDay = data.length
+    ? data.reduce((best, d) => (d.pct > best.pct ? d : best), data[0])
+    : null;
   const streak = computeStreak(data);
 
   return (
     <div className="page-container">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Progress</h1>
-          <p className="page-subtitle">Track your productivity over time</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Progress"
+        subtitle="Track your daily completion rate and productivity trends over time"
+      />
 
-      {/* Stats row */}
       <div className="progress-stats-cards">
-        <StatCard icon="📋" label="Total Tasks" value={totalTasks} sub="in library" color="#3b82f6" />
-        <StatCard icon="📅" label="Days Tracked" value={totalDays} sub="active days" color="#10b981" />
-        <StatCard icon="📊" label="Avg Completion" value={`${avgPct}%`} sub="per day" color="#8b5cf6" />
-        <StatCard icon="🔥" label="Current Streak" value={streak} sub="days in a row" color="#f59e0b" />
+        <StatCard
+          icon={<CheckSquare size={18} />}
+          label="Library Tasks"
+          value={totalTasks}
+          sub="total saved"
+          color="var(--color-brand-600)"
+          bg="var(--color-brand-50)"
+        />
+        <StatCard
+          icon={<CalendarDays size={18} />}
+          label="Days Tracked"
+          value={totalDays}
+          sub="active days"
+          color="var(--color-success-600)"
+          bg="var(--color-success-50)"
+        />
+        <StatCard
+          icon={<BarChart3 size={18} />}
+          label="Avg Completion"
+          value={`${avgPct}%`}
+          sub="across all days"
+          color="#7c3aed"
+          bg="#f5f3ff"
+        />
+        <StatCard
+          icon={<Flame size={18} />}
+          label="Current Streak"
+          value={streak}
+          sub="consecutive days"
+          color="var(--color-warning-600)"
+          bg="var(--color-warning-50)"
+        />
         {bestDay && (
-          <StatCard icon="🏆" label="Best Day" value={`${bestDay.pct}%`} sub={formatDate(bestDay.date)} color="#ef4444" />
+          <StatCard
+            icon={<Trophy size={18} />}
+            label="Best Day"
+            value={`${bestDay.pct}%`}
+            sub={formatShortDate(bestDay.date)}
+            color="var(--color-danger-600)"
+            bg="var(--color-danger-50)"
+          />
         )}
       </div>
 
       {data.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-icon">📈</div>
-          <h3>No progress data yet</h3>
-          <p>Add tasks to your daily plan and complete them to start seeing your productivity graph here.</p>
-        </div>
+        <EmptyState
+          icon={<TrendingUp size={22} />}
+          title="No progress data yet"
+          description="Add tasks to your daily plan and mark them complete to visualize your productivity trend."
+        />
       ) : (
         <>
-          <div className="progress-chart-card">
-            <h2 className="chart-title">Daily Completion Rate</h2>
+          <Card className="progress-chart-card">
+            <h2 className="chart-title">Daily Completion Rate (Last 30 Active Days)</h2>
             <BarChart data={data} />
-          </div>
+          </Card>
 
-          <div className="progress-history-table">
+          <Card className="progress-history-table">
             <h2 className="chart-title">Day-by-Day Breakdown</h2>
             <div className="progress-table-wrap">
               <table className="progress-table">
                 <thead>
                   <tr>
                     <th>Date</th>
-                    <th>Tasks Planned</th>
+                    <th>Planned</th>
                     <th>Completed</th>
                     <th>Rate</th>
                     <th>Progress</th>
@@ -61,13 +107,11 @@ function Progress() {
                 <tbody>
                   {[...data].reverse().map((row) => (
                     <tr key={row.date}>
-                      <td>{formatDate(row.date)}</td>
+                      <td>{formatShortDate(row.date)}</td>
                       <td>{row.total}</td>
                       <td>{row.completed}</td>
                       <td>
-                        <span className={`rate-badge ${getRateBadgeClass(row.pct)}`}>
-                          {row.pct}%
-                        </span>
+                        <Badge variant={getRateVariant(row.pct)}>{row.pct}%</Badge>
                       </td>
                       <td>
                         <div className="table-mini-bar">
@@ -79,28 +123,30 @@ function Progress() {
                 </tbody>
               </table>
             </div>
-          </div>
+          </Card>
         </>
       )}
     </div>
   );
 }
 
-function StatCard({ icon, label, value, sub, color }) {
+function StatCard({ icon, label, value, sub, color, bg }) {
   return (
-    <div className="stat-card" style={{ '--stat-color': color }}>
-      <div className="stat-icon">{icon}</div>
+    <Card className="stat-card" style={{ '--stat-color': color }}>
+      <div className="stat-icon-wrap" style={{ backgroundColor: bg, color }}>
+        {icon}
+      </div>
       <div className="stat-info">
-        <div className="stat-value" style={{ color }}>{value}</div>
+        <div className="stat-value">{value}</div>
         <div className="stat-label">{label}</div>
         <div className="stat-sub">{sub}</div>
       </div>
-    </div>
+    </Card>
   );
 }
 
 function BarChart({ data }) {
-  const displayData = data.slice(-30); // last 30 days
+  const displayData = data.slice(-30);
 
   return (
     <div className="bar-chart">
@@ -119,13 +165,10 @@ function BarChart({ data }) {
           {displayData.map((d) => (
             <div key={d.date} className="bar-col">
               <div className="bar-tooltip">
-                <strong>{formatDate(d.date)}</strong>
-                <span>{d.completed}/{d.total} tasks — {d.pct}%</span>
+                <strong>{formatShortDate(d.date)}</strong>
+                <span>{d.completed}/{d.total} tasks ({d.pct}%)</span>
               </div>
-              <div
-                className="bar"
-                style={{ height: `${(d.pct / 100) * 100}%` }}
-              >
+              <div className="bar" style={{ height: `${d.pct}%` }}>
                 <div className="bar-inner" style={{ height: '100%' }} />
               </div>
               <span className="bar-label">{d.date.slice(5)}</span>
@@ -142,12 +185,11 @@ function computeStreak(data) {
   let streak = 0;
   const sorted = [...data].sort((a, b) => b.date.localeCompare(a.date));
   let prevDate = null;
+
   for (const d of sorted) {
     if (d.pct <= 0) break;
-    if (prevDate) {
-      const diffMs = new Date(prevDate + 'T00:00:00') - new Date(d.date + 'T00:00:00');
-      const diffDays = Math.round(diffMs / 86400000);
-      if (diffDays !== 1) break;
+    if (prevDate && diffCalendarDays(prevDate, d.date) !== 1) {
+      break;
     }
     streak++;
     prevDate = d.date;
@@ -155,18 +197,11 @@ function computeStreak(data) {
   return streak;
 }
 
-function formatDate(dateStr) {
-  if (!dateStr) return '—';
-  try {
-    return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  } catch { return dateStr; }
-}
-
-function getRateBadgeClass(pct) {
-  if (pct >= 80) return 'rate-excellent';
-  if (pct >= 50) return 'rate-good';
-  if (pct > 0) return 'rate-low';
-  return 'rate-zero';
+function getRateVariant(pct) {
+  if (pct >= 80) return 'success';
+  if (pct >= 50) return 'warning';
+  if (pct > 0) return 'danger';
+  return 'neutral';
 }
 
 export default Progress;

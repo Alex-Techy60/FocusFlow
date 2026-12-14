@@ -1,72 +1,108 @@
 import React, { useState } from 'react';
+import { Mail, Pencil, UserCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { validateProfile } from '../utils/validation';
+import {
+  Button,
+  Input,
+  Textarea,
+  Select,
+  Card,
+  Badge,
+  PageHeader,
+  Alert,
+} from '../components/ui';
 import './Profile.css';
 
 const PROFESSIONS = [
-  'Student', 'Software Engineer', 'Designer', 'Product Manager', 'Data Scientist',
-  'Teacher', 'Entrepreneur', 'Freelancer', 'Doctor', 'Lawyer', 'Writer', 'Other'
+  'Student',
+  'Software Engineer',
+  'Designer',
+  'Product Manager',
+  'Data Scientist',
+  'Teacher',
+  'Entrepreneur',
+  'Freelancer',
+  'Doctor',
+  'Lawyer',
+  'Writer',
+  'Other',
 ];
 
 function Profile() {
-  const { profile, updateProfile, masterTasks, getProgressData } = useApp();
+  const { profile, updateProfile, masterTasks, getProgressData, notify } = useApp();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ ...profile });
-  const [saved, setSaved] = useState(false);
+  const [errors, setErrors] = useState({});
 
   const data = getProgressData();
   const totalDays = data.length;
-  const avgPct = totalDays ? Math.round(data.reduce((s, d) => s + d.pct, 0) / totalDays) : 0;
+  const avgPct = totalDays
+    ? Math.round(data.reduce((s, d) => s + d.pct, 0) / totalDays)
+    : 0;
   const totalCompleted = data.reduce((s, d) => s + d.completed, 0);
 
   const handleSave = (e) => {
     e.preventDefault();
-    updateProfile(form);
+    const res = validateProfile(form);
+    if (!res.valid) {
+      setErrors(res.errors);
+      return;
+    }
+    updateProfile({
+      name: form.name.trim(),
+      age: String(form.age || '').trim(),
+      profession: form.profession,
+      email: form.email.trim(),
+      bio: form.bio.trim(),
+    });
     setEditing(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    setErrors({});
+    notify('Profile updated.', 'success');
   };
 
   const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: '' }));
   };
 
   const initials = profile.name
-    ? profile.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
-    : '?';
+    ? profile.name
+        .trim()
+        .split(/\s+/)
+        .map((w) => w[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase()
+    : 'FF';
 
   return (
     <div className="page-container">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Profile</h1>
-          <p className="page-subtitle">Your personal details and account overview</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Profile"
+        subtitle="Manage your personal information and view lifetime productivity metrics"
+      />
 
       <div className="profile-layout">
-        {/* Avatar + Stats card */}
-        <div className="profile-card">
+        <Card className="profile-card">
           <div className="profile-avatar">
-            {profile.avatar ? (
-              <img src={profile.avatar} alt="Avatar" className="avatar-img" />
-            ) : (
-              <div className="avatar-initials">{initials}</div>
-            )}
+            <div className="avatar-initials">{initials}</div>
           </div>
 
           <div className="profile-name-area">
-            <h2 className="profile-display-name">
-              {profile.name || 'Your Name'}
-            </h2>
+            <h2 className="profile-display-name">{profile.name || 'Your Name'}</h2>
             {profile.profession && (
-              <span className="profile-profession">{profile.profession}</span>
+              <div>
+                <Badge variant="brand">{profile.profession}</Badge>
+              </div>
             )}
             {profile.email && (
-              <span className="profile-email">✉ {profile.email}</span>
+              <span className="profile-email">
+                <Mail size={13} aria-hidden="true" />
+                <span>{profile.email}</span>
+              </span>
             )}
-            {profile.bio && (
-              <p className="profile-bio">{profile.bio}</p>
-            )}
+            {profile.bio && <p className="profile-bio">{profile.bio}</p>}
           </div>
 
           <div className="profile-stats">
@@ -89,18 +125,22 @@ function Profile() {
           </div>
 
           {!editing && (
-            <button className="btn-primary profile-edit-btn" onClick={() => { setForm({ ...profile }); setEditing(true); }}>
-              Edit Profile
-            </button>
+            <Button
+              variant="primary"
+              className="profile-edit-btn"
+              onClick={() => {
+                setForm({ ...profile });
+                setErrors({});
+                setEditing(true);
+              }}
+            >
+              <Pencil size={15} />
+              <span>Edit Profile</span>
+            </Button>
           )}
+        </Card>
 
-          {saved && (
-            <div className="save-success">✓ Profile saved successfully!</div>
-          )}
-        </div>
-
-        {/* Form */}
-        <div className="profile-form-panel">
+        <Card className="profile-form-panel">
           {!editing ? (
             <div className="profile-info-view">
               <h3 className="form-section-title">Personal Information</h3>
@@ -113,16 +153,24 @@ function Profile() {
               </div>
 
               {!profile.name && (
-                <div className="profile-setup-banner">
-                  <span>👋</span>
-                  <div>
-                    <strong>Set up your profile</strong>
-                    <p>Add your details to personalize your FocusFlow experience.</p>
+                <Alert variant="info" icon={<UserCheck size={18} />} className="profile-setup-alert">
+                  <div className="profile-setup-inner">
+                    <div>
+                      <strong>Complete your profile</strong>
+                      <p>Add your name, profession, and email to personalize your workspace.</p>
+                    </div>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setForm({ ...profile });
+                        setEditing(true);
+                      }}
+                    >
+                      Get Started
+                    </Button>
                   </div>
-                  <button className="btn-primary" onClick={() => setEditing(true)}>
-                    Get Started
-                  </button>
-                </div>
+                </Alert>
               )}
             </div>
           ) : (
@@ -130,78 +178,74 @@ function Profile() {
               <h3 className="form-section-title">Edit Profile</h3>
 
               <div className="profile-form-grid">
-                <div className="form-group">
-                  <label>Full Name</label>
-                  <input
-                    className="form-input"
-                    value={form.name}
-                    onChange={(e) => handleChange('name', e.target.value)}
-                    placeholder="Alex Johnson"
-                    autoFocus
-                  />
-                </div>
+                <Input
+                  label="Full Name"
+                  value={form.name}
+                  onChange={(e) => handleChange('name', e.target.value)}
+                  error={errors.name}
+                  placeholder="Alex Johnson"
+                  autoFocus
+                />
 
-                <div className="form-group">
-                  <label>Age</label>
-                  <input
-                    className="form-input"
-                    type="number"
-                    min="1"
-                    max="120"
-                    value={form.age}
-                    onChange={(e) => handleChange('age', e.target.value)}
-                    placeholder="25"
-                  />
-                </div>
+                <Input
+                  label="Age"
+                  type="number"
+                  min="1"
+                  max="120"
+                  value={form.age}
+                  onChange={(e) => handleChange('age', e.target.value)}
+                  error={errors.age}
+                  placeholder="25"
+                />
 
-                <div className="form-group">
-                  <label>Email Address</label>
-                  <input
-                    className="form-input"
-                    type="email"
-                    value={form.email}
-                    onChange={(e) => handleChange('email', e.target.value)}
-                    placeholder="alex@example.com"
-                  />
-                </div>
+                <Input
+                  label="Email Address"
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => handleChange('email', e.target.value)}
+                  error={errors.email}
+                  placeholder="alex@example.com"
+                />
 
-                <div className="form-group">
-                  <label>Profession</label>
-                  <select
-                    className="form-input"
-                    value={form.profession}
-                    onChange={(e) => handleChange('profession', e.target.value)}
-                  >
-                    <option value="">Select profession…</option>
-                    {PROFESSIONS.map((p) => <option key={p}>{p}</option>)}
-                  </select>
-                </div>
+                <Select
+                  label="Profession"
+                  value={form.profession}
+                  onChange={(e) => handleChange('profession', e.target.value)}
+                >
+                  <option value="">Select profession...</option>
+                  {PROFESSIONS.map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </Select>
 
-                <div className="form-group form-group-full">
-                  <label>Bio / About Me</label>
-                  <textarea
-                    className="form-input form-textarea"
+                <div className="form-group-full">
+                  <Textarea
+                    label="Bio"
                     value={form.bio}
                     onChange={(e) => handleChange('bio', e.target.value)}
-                    placeholder="A short note about yourself, your goals, or how you use FocusFlow…"
+                    error={errors.bio}
+                    placeholder="A short note about your goals or workflow..."
                     rows={3}
                   />
                 </div>
               </div>
 
               <div className="form-actions">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => { setEditing(false); setForm({ ...profile }); }}
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setEditing(false);
+                    setErrors({});
+                    setForm({ ...profile });
+                  }}
                 >
                   Cancel
-                </button>
-                <button type="submit" className="btn-primary">Save Profile</button>
+                </Button>
+                <Button type="submit" variant="primary">Save Profile</Button>
               </div>
             </form>
           )}
-        </div>
+        </Card>
       </div>
     </div>
   );
