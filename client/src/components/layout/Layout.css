@@ -195,7 +195,8 @@
   gap: 6px;
 }
 
-.sidebar-logout-btn {
+.sidebar-logout-btn,
+.sidebar-login-btn {
   width: 100%;
   display: flex;
   align-items: center;
@@ -212,7 +213,8 @@
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-.sidebar-collapsed .sidebar-logout-btn {
+.sidebar-collapsed .sidebar-logout-btn,
+.sidebar-collapsed .sidebar-login-btn {
   justify-content: center;
   padding: 9px;
 }
@@ -220,6 +222,11 @@
 .sidebar-logout-btn:hover {
   background-color: rgba(220, 38, 38, 0.14);
   color: #fca5a5;
+}
+
+.sidebar-login-btn:hover {
+  background-color: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
 }
 
 .sidebar-profile-btn {

@@ -1,10 +1,18 @@
 import React from 'react';
-import { Menu } from 'lucide-react';
+import { Menu, LogIn, Cloud, HardDrive } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getTimeGreeting } from '../../utils/date';
+import { Badge, Button } from '../ui';
 
 function Header() {
-  const { profile, activePage, setSidebarOpen, setActivePage } = useApp();
+  const {
+    profile,
+    activePage,
+    setSidebarOpen,
+    setActivePage,
+    authStatus,
+    setShowAuthModal,
+  } = useApp();
 
   const firstName = profile?.name ? profile.name.trim().split(/\s+/)[0] : 'there';
   const initials = profile?.name
@@ -16,6 +24,8 @@ function Header() {
         .join('')
         .toUpperCase()
     : 'FF';
+
+  const isAuthenticated = authStatus === 'authenticated';
 
   return (
     <header className="header">
@@ -36,7 +46,17 @@ function Header() {
       </div>
 
       <div className="header-right">
+        <Badge variant={isAuthenticated ? 'success' : 'neutral'}>
+          {isAuthenticated ? <Cloud size={12} /> : <HardDrive size={12} />}
+          <span>{isAuthenticated ? 'Cloud Synced' : 'Local Guest'}</span>
+        </Badge>
         <span className="header-greeting">{getTimeGreeting()}, {firstName}</span>
+        {!isAuthenticated && (
+          <Button variant="primary" size="sm" onClick={() => setShowAuthModal(true)}>
+            <LogIn size={14} />
+            <span>Sign In</span>
+          </Button>
+        )}
         <button
           type="button"
           className="header-profile-btn"

@@ -1,15 +1,8 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { getTodayKey, isValidDateKey } from '../utils/date';
 import { STORAGE_KEYS, DEFAULT_PROFILE, loadStorage, saveStorage } from '../utils/storage';
-import {
-  authApi,
-  profileApi,
-  tasksApi,
-  plansApi,
-  sessionsApi,
-  setAccessToken,
-  clearAccessToken,
-} from '../services/api';
+import { authApi, setAccessToken, clearAccessToken } from '../services/api';
+import { dataRepository } from '../services/dataRepository';
 
 const AppContext = createContext(null);
 
@@ -20,19 +13,20 @@ export const useApp = () => {
 };
 
 export function AppProvider({ children }) {
-  // ── Auth state ───────────────────────────────────────────────────────────────────────────
-  const [authStatus, setAuthStatus] = useState('loading'); // 'loading' | 'authenticated' | 'unauthenticated'
+  // 'loading' | 'authenticated' | 'guest'
+  const [authStatus, setAuthStatus] = useState('loading');
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [dataLoading, setDataLoading] = useState(false);
   const [dataError, setDataError] = useState('');
 
-  // ── Domain state (sourced from MongoDB via Express API) ──────────────────────────────────
+  // Domain state (sourced from MongoDB when authenticated, or localStorage when guest)
   const [masterTasks, setMasterTasks] = useState([]);
   const [dailyPlans, setDailyPlans] = useState({});
   const [dailyProgress, setDailyProgress] = useState({});
   const [sessions, setSessions] = useState([]);
   const [profile, setProfile] = useState({ ...DEFAULT_PROFILE });
 
-  // ── UI state ─────────────────────────────────────────────────────────────────────────────
+  // UI state
   const [activePage, setActivePage] = useState('Dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     loadStorage(STORAGE_KEYS.SIDEBAR_OPEN, true)
@@ -66,17 +60,12 @@ export function AppProvider({ children }) {
     setDataLoading(true);
     setDataError('');
     try {
-      const [tasksRes, plansRes, sessionsRes, profileRes] = await Promise.all([
-        tasksApi.list(),
-        plansApi.listAll(),
-        sessionsApi.list(),
-        profileApi.get(),
-      ]);
-      setMasterTasks(tasksRes.tasks || []);
-      setDailyPlans(plansRes.dailyPlans || {});
-      setDailyProgress(plansRes.dailyProgress || {});
-      setSessions(sessionsRes.sessions || []);
-      setProfile(profileRes.profile || { ...DEFAULT_PROFILE });
+      const workspace = await dataRepository.loadWorkspace();
+      setMasterTasks(workspace.masterTasks);
+      setDailyPlans(workspace.dailyPlans);
+      setDailyProgress(workspace.dailyProgress);
+      setSessions(workspace.sessions);
+      setProfile(workspace.profile);
     } catch (err) {
       setDataError(err.message || 'Failed to load workspace data.');
     } finally {
@@ -84,20 +73,21 @@ export function AppProvider({ children }) {
     }
   }, []);
 
-  // Hydrate auth session on mount via HTTP-only refresh cookie
+  // On mount: check for an active backend session via refresh cookie; otherwise start in guest mode
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const res = await authApi.refresh();
+        await authApi.refresh();
         if (!active) return;
-        setProfile(res.user || { ...DEFAULT_PROFILE });
         setAuthStatus('authenticated');
-        await loadWorkspaceData();
       } catch {
         if (!active) return;
         clearAccessToken();
-        setAuthStatus('unauthenticated');
+        setAuthStatus('guest');
+      }
+      if (active) {
+        await loadWorkspaceData();
       }
     })();
     return () => {
@@ -110,10 +100,10 @@ export function AppProvider({ children }) {
     async ({ email, password }) => {
       const res = await authApi.login({ email, password });
       setAccessToken(res.accessToken);
-      setProfile(res.user || { ...DEFAULT_PROFILE });
       setAuthStatus('authenticated');
+      setShowAuthModal(false);
       await loadWorkspaceData();
-      notify('Signed in successfully.', 'success');
+      notify('Signed in — synced with your cloud account.', 'success');
     },
     [loadWorkspaceData, notify]
   );
@@ -122,10 +112,10 @@ export function AppProvider({ children }) {
     async ({ name, email, password }) => {
       const res = await authApi.register({ name, email, password });
       setAccessToken(res.accessToken);
-      setProfile(res.user || { ...DEFAULT_PROFILE });
       setAuthStatus('authenticated');
+      setShowAuthModal(false);
       await loadWorkspaceData();
-      notify('Account created. Welcome to FocusFlow!', 'success');
+      notify('Account created — synced with your cloud account.', 'success');
     },
     [loadWorkspaceData, notify]
   );
@@ -134,31 +124,22 @@ export function AppProvider({ children }) {
     try {
       await authApi.logout();
     } catch {
-      // Clear local state regardless
+      // Clear local session regardless
     }
     clearAccessToken();
-    setMasterTasks([]);
-    setDailyPlans({});
-    setDailyProgress({});
-    setSessions([]);
-    setProfile({ ...DEFAULT_PROFILE });
+    setAuthStatus('guest');
     setActivePage('Dashboard');
-    setAuthStatus('unauthenticated');
-    notify('Signed out.', 'info');
-  }, [notify]);
+    await loadWorkspaceData();
+    notify('Signed out. Switched to local browser storage.', 'info');
+  }, [loadWorkspaceData, notify]);
 
   // ── Master task CRUD ─────────────────────────────────────────────────────────────────────
   const addMasterTask = useCallback(
     async (task) => {
       try {
-        const res = await tasksApi.create({
-          title: task.title.trim(),
-          description: (task.description || '').trim(),
-          category: task.category || 'General',
-          priority: task.priority || 'Medium',
-        });
-        setMasterTasks((prev) => [res.task, ...prev]);
-        return res.task.id;
+        const created = await dataRepository.createTask(task);
+        setMasterTasks((prev) => [created, ...prev]);
+        return created.id;
       } catch (err) {
         notify(err.message || 'Failed to create task.', 'error');
         throw err;
@@ -170,8 +151,8 @@ export function AppProvider({ children }) {
   const updateMasterTask = useCallback(
     async (id, updates) => {
       try {
-        const res = await tasksApi.update(id, updates);
-        setMasterTasks((prev) => prev.map((t) => (t.id === id ? res.task : t)));
+        const updated = await dataRepository.updateTask(id, updates);
+        setMasterTasks((prev) => prev.map((t) => (t.id === id ? updated : t)));
       } catch (err) {
         notify(err.message || 'Failed to update task.', 'error');
         throw err;
@@ -183,7 +164,7 @@ export function AppProvider({ children }) {
   const deleteMasterTask = useCallback(
     async (id) => {
       try {
-        await tasksApi.remove(id);
+        await dataRepository.deleteTask(id);
         setMasterTasks((prev) => prev.filter((t) => t.id !== id));
         setDailyPlans((prev) => {
           const updated = {};
@@ -217,7 +198,7 @@ export function AppProvider({ children }) {
     async (taskId, dateKey = getTodayKey()) => {
       if (!isValidDateKey(dateKey)) return;
       try {
-        await plansApi.addTask(dateKey, taskId);
+        await dataRepository.addTaskToPlan(dateKey, taskId);
         setDailyPlans((prev) => {
           const existing = prev[dateKey] || [];
           if (existing.includes(taskId)) return prev;
@@ -239,7 +220,7 @@ export function AppProvider({ children }) {
     async (taskId, dateKey = getTodayKey()) => {
       if (!isValidDateKey(dateKey)) return;
       try {
-        await plansApi.removeTask(dateKey, taskId);
+        await dataRepository.removeTaskFromPlan(dateKey, taskId);
         setDailyPlans((prev) => ({
           ...prev,
           [dateKey]: (prev[dateKey] || []).filter((id) => id !== taskId),
@@ -261,14 +242,7 @@ export function AppProvider({ children }) {
     async (task, dateKey = getTodayKey()) => {
       if (!isValidDateKey(dateKey)) return null;
       try {
-        const res = await tasksApi.create({
-          title: task.title.trim(),
-          description: (task.description || '').trim(),
-          category: task.category || 'General',
-          priority: task.priority || 'Medium',
-          dateKey,
-        });
-        const created = res.task;
+        const created = await dataRepository.createTask({ ...task, dateKey });
         setMasterTasks((prev) => [created, ...prev]);
         setDailyPlans((prev) => ({
           ...prev,
@@ -291,15 +265,13 @@ export function AppProvider({ children }) {
     async (taskId, dateKey = getTodayKey()) => {
       if (!isValidDateKey(dateKey)) return;
       const nextVal = !dailyProgress[dateKey]?.[taskId];
-      // Optimistic update
       setDailyProgress((prev) => ({
         ...prev,
         [dateKey]: { ...(prev[dateKey] || {}), [taskId]: nextVal },
       }));
       try {
-        await plansApi.toggleTask(dateKey, taskId, nextVal);
+        await dataRepository.toggleTaskInPlan(dateKey, taskId, nextVal);
       } catch (err) {
-        // Revert on error
         setDailyProgress((prev) => ({
           ...prev,
           [dateKey]: { ...(prev[dateKey] || {}), [taskId]: !nextVal },
@@ -351,9 +323,9 @@ export function AppProvider({ children }) {
   const addSession = useCallback(
     async (session) => {
       try {
-        const res = await sessionsApi.create(session);
-        setSessions((prev) => [res.session, ...prev]);
-        return res.session.id;
+        const created = await dataRepository.createSession(session);
+        setSessions((prev) => [created, ...prev]);
+        return created.id;
       } catch (err) {
         notify(err.message || 'Failed to create session.', 'error');
         throw err;
@@ -365,8 +337,8 @@ export function AppProvider({ children }) {
   const updateSession = useCallback(
     async (id, updates) => {
       try {
-        const res = await sessionsApi.update(id, updates);
-        setSessions((prev) => prev.map((s) => (s.id === id ? res.session : s)));
+        const updated = await dataRepository.updateSession(id, updates);
+        setSessions((prev) => prev.map((s) => (s.id === id ? updated : s)));
       } catch (err) {
         notify(err.message || 'Failed to update session.', 'error');
         throw err;
@@ -378,7 +350,7 @@ export function AppProvider({ children }) {
   const deleteSession = useCallback(
     async (id) => {
       try {
-        await sessionsApi.remove(id);
+        await dataRepository.deleteSession(id);
         setSessions((prev) => prev.filter((s) => s.id !== id));
       } catch (err) {
         notify(err.message || 'Failed to delete session.', 'error');
@@ -392,8 +364,8 @@ export function AppProvider({ children }) {
   const updateProfile = useCallback(
     async (updates) => {
       try {
-        const res = await profileApi.update(updates);
-        setProfile(res.profile);
+        const updated = await dataRepository.updateProfile(updates);
+        setProfile(updated);
       } catch (err) {
         notify(err.message || 'Failed to update profile.', 'error');
         throw err;
@@ -406,6 +378,8 @@ export function AppProvider({ children }) {
     <AppContext.Provider
       value={{
         authStatus,
+        showAuthModal,
+        setShowAuthModal,
         dataLoading,
         dataError,
         retrySync: loadWorkspaceData,

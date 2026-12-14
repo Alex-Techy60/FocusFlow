@@ -11,6 +11,10 @@ export function clearAccessToken() {
   accessToken = null;
 }
 
+export function hasAccessToken() {
+  return Boolean(accessToken);
+}
+
 export class ApiError extends Error {
   constructor(status, code, message, details = null) {
     super(message);

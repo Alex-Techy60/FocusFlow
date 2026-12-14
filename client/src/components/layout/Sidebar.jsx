@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Zap,
   LogOut,
+  LogIn,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -23,7 +24,16 @@ const NAV_ITEMS = [
 ];
 
 function Sidebar() {
-  const { activePage, setActivePage, sidebarOpen, setSidebarOpen, profile, logout } = useApp();
+  const {
+    activePage,
+    setActivePage,
+    sidebarOpen,
+    setSidebarOpen,
+    profile,
+    authStatus,
+    setShowAuthModal,
+    logout,
+  } = useApp();
 
   const initials = profile?.name
     ? profile.name
@@ -122,15 +132,27 @@ function Sidebar() {
             )}
           </button>
 
-          <button
-            type="button"
-            className="sidebar-logout-btn"
-            onClick={logout}
-            title={!sidebarOpen ? 'Sign Out' : undefined}
-          >
-            <LogOut size={16} aria-hidden="true" />
-            {sidebarOpen && <span>Sign Out</span>}
-          </button>
+          {authStatus === 'authenticated' ? (
+            <button
+              type="button"
+              className="sidebar-logout-btn"
+              onClick={logout}
+              title={!sidebarOpen ? 'Sign Out' : undefined}
+            >
+              <LogOut size={16} aria-hidden="true" />
+              {sidebarOpen && <span>Sign Out</span>}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="sidebar-login-btn"
+              onClick={() => setShowAuthModal(true)}
+              title={!sidebarOpen ? 'Sign In' : undefined}
+            >
+              <LogIn size={16} aria-hidden="true" />
+              {sidebarOpen && <span>Sign In</span>}
+            </button>
+          )}
         </div>
       </aside>
     </>

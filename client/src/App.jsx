@@ -2,9 +2,8 @@ import React from 'react';
 import { Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import Layout from './components/layout/Layout';
-import { ToastContainer } from './components/ui/ToastContainer';
 import { Alert, Button } from './components/ui';
-import AuthPage from './pages/AuthPage';
+import AuthModal from './pages/AuthPage';
 import Dashboard from './pages/Dashboard';
 import MyTasks from './pages/MyTasks';
 import Categories from './pages/Categories';
@@ -25,7 +24,15 @@ const PAGE_MAP = {
 };
 
 function AppContent() {
-  const { authStatus, dataLoading, dataError, retrySync, activePage } = useApp();
+  const {
+    authStatus,
+    showAuthModal,
+    setShowAuthModal,
+    dataLoading,
+    dataError,
+    retrySync,
+    activePage,
+  } = useApp();
 
   if (authStatus === 'loading') {
     return (
@@ -33,15 +40,6 @@ function AppContent() {
         <Loader2 size={28} className="ui-spinner" color="var(--color-brand-600)" />
         <span>Loading FocusFlow...</span>
       </div>
-    );
-  }
-
-  if (authStatus === 'unauthenticated') {
-    return (
-      <>
-        <AuthPage />
-        <ToastContainer />
-      </>
     );
   }
 
@@ -60,6 +58,7 @@ function AppContent() {
           </Alert>
         </div>
       )}
+
       {dataLoading ? (
         <div className="app-loading-inline">
           <Loader2 size={22} className="ui-spinner" color="var(--color-brand-600)" />
@@ -68,6 +67,8 @@ function AppContent() {
       ) : (
         PAGE_MAP[activePage] || <Dashboard />
       )}
+
+      {showAuthModal && <AuthModal onClose={() => setShowAuthModal(false)} />}
     </Layout>
   );
 }

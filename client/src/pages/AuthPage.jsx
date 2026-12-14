@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Zap, Mail, Lock, User, AlertCircle } from 'lucide-react';
+import { Mail, Lock, User, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { Button, Input, Card, Alert } from '../components/ui';
+import { Button, Input, Modal, Alert } from '../components/ui';
 import './AuthPage.css';
 
-function AuthPage() {
+function AuthModal({ onClose }) {
   const { login, register } = useApp();
   const [mode, setMode] = useState('login');
   const [name, setName] = useState('');
@@ -47,21 +47,17 @@ function AuthPage() {
   };
 
   return (
-    <div className="auth-shell">
-      <Card className="auth-card">
-        <div className="auth-brand">
-          <div className="auth-brand-mark" aria-hidden="true">
-            <Zap size={20} strokeWidth={2.5} />
-          </div>
-          <div>
-            <h1 className="auth-title">FocusFlow</h1>
-            <p className="auth-subtitle">
-              {isRegister
-                ? 'Create your workspace account'
-                : 'Sign in to your productivity workspace'}
-            </p>
-          </div>
-        </div>
+    <Modal
+      title={isRegister ? 'Create FocusFlow Account' : 'Sign In to FocusFlow'}
+      size="sm"
+      onClose={onClose}
+    >
+      <div className="auth-modal-body">
+        <p className="auth-subtitle">
+          {isRegister
+            ? 'Sync your tasks, sessions, and progress across devices with MongoDB.'
+            : 'Sign in to load your cloud-synced workspace.'}
+        </p>
 
         <div className="auth-tabs" role="tablist">
           <button
@@ -117,6 +113,7 @@ function AuthPage() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="alex@example.com"
             autoComplete="email"
+            autoFocus
           />
 
           <Input
@@ -130,19 +127,18 @@ function AuthPage() {
             autoComplete={isRegister ? 'new-password' : 'current-password'}
           />
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            loading={submitting}
-            className="auth-submit-btn"
-          >
-            {isRegister ? 'Create Account' : 'Sign In'}
-          </Button>
+          <div className="form-actions">
+            <Button variant="secondary" onClick={onClose}>
+              Continue as Guest
+            </Button>
+            <Button type="submit" variant="primary" loading={submitting}>
+              {isRegister ? 'Create Account' : 'Sign In'}
+            </Button>
+          </div>
         </form>
-      </Card>
-    </div>
+      </div>
+    </Modal>
   );
 }
 
-export default AuthPage;
+export default AuthModal;
