@@ -64,6 +64,14 @@ const authLimiter = rateLimit({
 
 app.use('/api', apiLimiter);
 
+app.get('/', (_req, res) => {
+  res.json({
+    service: 'FocusFlow API',
+    status: 'running',
+    health: '/api/health',
+  });
+});
+
 app.get('/api/health', (_req, res) => {
   const dbConnected = isDatabaseConnected();
   res.status(dbConnected ? 200 : 503).json({
