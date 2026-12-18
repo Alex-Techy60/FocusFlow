@@ -120,6 +120,18 @@ export function AppProvider({ children }) {
     [loadWorkspaceData, notify]
   );
 
+  const googleLogin = useCallback(
+    async (credential) => {
+      const res = await authApi.googleLogin(credential);
+      setAccessToken(res.accessToken);
+      setAuthStatus('authenticated');
+      setShowAuthModal(false);
+      await loadWorkspaceData();
+      notify('Signed in with Google — synced with your cloud account.', 'success');
+    },
+    [loadWorkspaceData, notify]
+  );
+
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
@@ -385,6 +397,7 @@ export function AppProvider({ children }) {
         retrySync: loadWorkspaceData,
         login,
         register,
+        googleLogin,
         logout,
         activePage,
         setActivePage,

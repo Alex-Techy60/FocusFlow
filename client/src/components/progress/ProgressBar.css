@@ -114,3 +114,14 @@
 .dot-remaining {
   background-color: var(--color-border-strong);
 }
+
+@media (max-width: 400px) {
+  .progress-card {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .progress-stats-row {
+    align-items: center;
+  }
+}

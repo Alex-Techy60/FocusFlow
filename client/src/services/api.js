@@ -83,10 +83,15 @@ async function request(path, options = {}, retryOn401 = true) {
 
   const data = await parseJsonSafe(res);
   if (!res.ok) {
+    const fallbackMessage =
+      res.status === 502 || res.status === 504
+        ? 'Backend server is unreachable. Please make sure the backend is running (npm run dev:server).'
+        : `Request failed (${res.status})`;
+
     throw new ApiError(
       res.status,
       data?.error?.code || 'REQUEST_FAILED',
-      data?.error?.message || `Request failed (${res.status})`,
+      data?.error?.message || fallbackMessage,
       data?.error?.details || null
     );
   }
@@ -97,6 +102,8 @@ async function request(path, options = {}, retryOn401 = true) {
 export const authApi = {
   register: (payload) => request('/auth/register', { method: 'POST', body: payload }, false),
   login: (payload) => request('/auth/login', { method: 'POST', body: payload }, false),
+  googleLogin: (credential) =>
+    request('/auth/google', { method: 'POST', body: { credential } }, false),
   refresh: () => refreshAccessToken(),
   logout: () => request('/auth/logout', { method: 'POST' }, false),
   me: () => request('/auth/me'),

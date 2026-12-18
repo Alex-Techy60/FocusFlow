@@ -1,8 +1,37 @@
 /* ─── Layout ─────────────────────────────────────────────────────────────── */
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: var(--z-toast);
+  background-color: var(--color-brand-600);
+  color: var(--color-text-inverse);
+  padding: 10px 16px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  border-radius: 0 0 var(--radius-md) 0;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
 .app-layout {
   display: flex;
   min-height: 100vh;
+}
+
+.sidebar-item:focus-visible,
+.sidebar-toggle-btn:focus-visible,
+.sidebar-profile-btn:focus-visible,
+.sidebar-logout-btn:focus-visible,
+.sidebar-login-btn:focus-visible,
+.header-menu-btn:focus-visible,
+.header-profile-btn:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
 }
 
 /* ─── Sidebar ────────────────────────────────────────────────────────────── */
@@ -452,5 +481,19 @@
 
   .main-content {
     padding: var(--space-4);
+  }
+}
+
+@media (max-width: 480px) {
+  .header-right {
+    gap: var(--space-2);
+  }
+
+  .header-right .ui-badge {
+    display: none;
+  }
+
+  .main-content {
+    padding: var(--space-3);
   }
 }

@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import { OAuth2Client } from 'google-auth-library';
+import { env } from '../config/env.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { isValidEmail } from '../utils/validation.js';
@@ -15,6 +17,7 @@ import { requireAuth } from '../middleware/auth.js';
 const router = Router();
 const REFRESH_COOKIE_NAME = 'ff_refresh_token';
 const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const googleClient = new OAuth2Client();
 
 async function issueTokenPair(user, res) {
   const accessToken = signAccessToken(user._id);
@@ -86,9 +89,81 @@ router.post('/login', async (req, res, next) => {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
     }
 
+    if (!user.passwordHash) {
+      throw new AppError(
+        400,
+        'GOOGLE_ACCOUNT_ONLY',
+        'This account uses Google Sign-In. Please continue with Google.'
+      );
+    }
+
     const validPassword = await bcrypt.compare(password, user.passwordHash);
     if (!validPassword) {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
+    }
+
+    const data = await issueTokenPair(user, res);
+    res.json(data);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/google', async (req, res, next) => {
+  try {
+    if (!env.googleClientId) {
+      throw new AppError(
+        503,
+        'GOOGLE_AUTH_NOT_CONFIGURED',
+        'Google Sign-In is not configured on the server (missing GOOGLE_CLIENT_ID).'
+      );
+    }
+
+    const { credential } = req.body || {};
+    if (typeof credential !== 'string' || !credential.trim()) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Google credential token is required.');
+    }
+
+    let payload;
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: env.googleClientId,
+      });
+      payload = ticket.getPayload();
+    } catch {
+      throw new AppError(401, 'INVALID_GOOGLE_TOKEN', 'Google authentication token is invalid or expired.');
+    }
+
+    if (!payload?.email || !payload.email_verified) {
+      throw new AppError(
+        401,
+        'UNVERIFIED_GOOGLE_EMAIL',
+        'Your Google account email must be verified to sign in.'
+      );
+    }
+
+    const normalizedEmail = payload.email.trim().toLowerCase();
+    let user = await User.findOne({
+      $or: [{ googleId: payload.sub }, { email: normalizedEmail }],
+    }).select('+refreshTokens');
+
+    if (user) {
+      if (!user.googleId) {
+        user.googleId = payload.sub;
+      }
+      if (!user.profile?.name && payload.name) {
+        user.profile.name = payload.name.trim().slice(0, 80);
+      }
+    } else {
+      user = new User({
+        email: normalizedEmail,
+        authProvider: 'google',
+        googleId: payload.sub,
+        profile: {
+          name: payload.name ? payload.name.trim().slice(0, 80) : '',
+        },
+      });
     }
 
     const data = await issueTokenPair(user, res);

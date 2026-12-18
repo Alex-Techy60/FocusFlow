@@ -28,10 +28,11 @@ export function hashToken(token) {
 
 export function getRefreshCookieOptions() {
   const isProd = env.nodeEnv === 'production';
+  const sameSite = env.cookieSameSite || (isProd ? 'none' : 'lax');
   return {
     httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'strict' : 'lax',
+    secure: isProd || sameSite === 'none',
+    sameSite,
     path: '/api/auth',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   };

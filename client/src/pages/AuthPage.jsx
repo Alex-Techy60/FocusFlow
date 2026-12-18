@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Mail, Lock, User, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Button, Input, Modal, Alert } from '../components/ui';
+import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
 import './AuthPage.css';
 
 function AuthModal({ onClose }) {
-  const { login, register } = useApp();
+  const { login, register, googleLogin } = useApp();
   const [mode, setMode] = useState('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -14,6 +15,25 @@ function AuthModal({ onClose }) {
   const [error, setError] = useState('');
 
   const isRegister = mode === 'register';
+
+  const handleGoogleCredential = useCallback(
+    async (credential) => {
+      setError('');
+      setSubmitting(true);
+      try {
+        await googleLogin(credential);
+      } catch (err) {
+        setError(err.message || 'Google Sign-In failed.');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [googleLogin]
+  );
+
+  const handleGoogleError = useCallback((msg) => {
+    setError(msg || 'Google Sign-In failed.');
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -58,6 +78,16 @@ function AuthModal({ onClose }) {
             ? 'Sync your tasks, sessions, and progress across devices with MongoDB.'
             : 'Sign in to load your cloud-synced workspace.'}
         </p>
+
+        <GoogleSignInButton
+          onCredential={handleGoogleCredential}
+          onError={handleGoogleError}
+          disabled={submitting}
+        />
+
+        <div className="auth-divider">
+          <span>or use email</span>
+        </div>
 
         <div className="auth-tabs" role="tablist">
           <button
@@ -113,7 +143,6 @@ function AuthModal({ onClose }) {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="alex@example.com"
             autoComplete="email"
-            autoFocus
           />
 
           <Input

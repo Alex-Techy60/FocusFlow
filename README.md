@@ -1,9 +1,22 @@
 # FocusFlow
 
-**FocusFlow** is a full-stack personal productivity and daily planning web application built with **React**, **Vite**, **Node.js**, **Express**, and **MongoDB Atlas (Mongoose)** with JWT access + refresh token authentication.
+**FocusFlow** is a full-stack personal productivity and daily planning web application built with **React**, **Vite**, **Node.js**, **Express**, and **MongoDB Atlas (Mongoose)** with JWT access/refresh tokens and Google OAuth 2.0.
 
-- **Guest Mode (Local Storage):** Start using FocusFlow immediately without signing in — all tasks, daily plans, sessions, and profile data are persisted in `localStorage`.
-- **Authenticated Mode (MongoDB Atlas):** Sign in or create an account to sync and persist all data directly with the Express + MongoDB backend via JWT access & HTTP-only refresh tokens.
+- **Guest Mode (`localStorage`):** Start planning immediately without an account — all tasks, daily plans, sessions, and profile data persist locally in the browser.
+- **Authenticated Mode (MongoDB Atlas):** Sign in with **Google** or **Email/Password** to sync and persist all data directly with the Express + MongoDB backend.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Browser["React Client (Vite)"] -->|"Guest Mode"| LS["Browser localStorage"]
+  Browser -->|"HTTPS + Bearer JWT + HttpOnly Cookie"| API["Express API Server"]
+  API -->|"Mongoose ODM"| Atlas["MongoDB Atlas"]
+  Browser -->|"Google Identity Services"| Google["Google OAuth 2.0"]
+  API -->|"Verify ID Token"| Google
+```
 
 ---
 
@@ -11,76 +24,81 @@
 
 ```text
 FocusFlow/
-├── package.json                 # Root convenience scripts (dev:client, dev:server, build, lint)
-├── client/                      # Frontend (React + Vite)
-│   ├── index.html
-│   ├── package.json
-│   ├── vite.config.js           # Proxies /api -> http://localhost:5000
+├── .github/workflows/ci.yml     # CI pipeline (lint, server tests, client tests, build)
+├── docs/API.md                  # REST API reference
+├── render.yaml                  # Render backend deployment blueprint
+├── package.json                 # Root workspace scripts
+├── client/                      # Frontend (React 19 + Vite 8 + Vitest)
+│   ├── .env.example
+│   ├── vercel.json              # Vercel SPA rewrite rules
+│   ├── vite.config.js           # Proxies /api -> http://127.0.0.1:5000
 │   └── src/
-│       ├── components/
-│       │   ├── layout/          # Header, Sidebar, Layout
-│       │   ├── progress/        # Circular ProgressBar
-│       │   ├── tasks/           # TaskSection, TaskList, TaskItem
-│       │   └── ui/              # Standardized UI primitives & ToastContainer
-│       ├── context/
-│       │   └── AppContext.jsx   # Global workspace state
-│       ├── pages/               # Dashboard, MyTasks, Categories, Sessions, Progress, History, Profile, AuthModal
-│       ├── services/
-│       │   ├── api.js           # Fetch API client with automatic JWT refresh
-│       │   └── dataRepository.js# Unified storage adapter (API when signed in, localStorage for guest)
-│       ├── styles/
-│       │   └── tokens.css       # Design system tokens
-│       └── utils/               # Local-timezone date helpers, storage sanitizers, validation
-└── server/                      # Backend (Node.js + Express + Mongoose)
-    ├── .env.example             # Environment variable template
-    ├── package.json
+│       ├── components/          # layout/, progress/, tasks/, auth/, ui/
+│       ├── context/             # AppContext.jsx
+│       ├── pages/               # Dashboard, MyTasks, Categories, Sessions, Progress, History, Profile, AuthPage
+│       ├── services/            # api.js (JWT refresh), dataRepository.js (API / localStorage)
+│       ├── styles/              # tokens.css
+│       ├── tests/               # Vitest unit & component tests
+│       └── utils/               # date.js, storage.js, validation.js
+└── server/                      # Backend (Node.js + Express + Mongoose 9)
+    ├── .env.example
+    ├── tests/                   # node:test unit & API integration tests
     └── src/
-        ├── config/              # env.js & db.js (MongoDB Atlas)
-        ├── middleware/          # auth.js & errorHandler.js
+        ├── config/              # env.js & db.js
+        ├── middleware/          # auth.js, errorHandler.js, requestLogger.js
         ├── models/              # User, Task, DailyPlan, Session
         ├── routes/              # auth, profile, tasks, plans, sessions
         ├── utils/               # AppError, jwt, validation
-        ├── app.js               # Express app configuration
-        └── server.js            # Server entry point
+        ├── app.js
+        └── server.js
 ```
 
 ---
 
 ## Getting Started
 
-### 1. Configure MongoDB Atlas & Environment Variables
+### 1. Environment Variables
 
 ```bash
 cp server/.env.example server/.env
+cp client/.env.example client/.env
 ```
 
-Update `server/.env` with your `MONGODB_URI`, `JWT_ACCESS_SECRET`, and `JWT_REFRESH_SECRET`.
+- In `server/.env`, configure `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `GOOGLE_CLIENT_ID`.
+- In `client/.env`, configure `VITE_GOOGLE_CLIENT_ID` (same Web Client ID).
 
-### 2. Install Dependencies
+### 2. Install & Run Locally
 
 ```bash
 npm --prefix client install
 npm --prefix server install
-```
 
-### 3. Run the Application
-
-In two terminals:
-
-```bash
-# Terminal 1: Start Express API server (port 5000)
+# Terminal 1: Express API (port 5000)
 npm run dev:server
 
-# Terminal 2: Start Vite frontend dev server (port 5173)
+# Terminal 2: Vite dev server (port 5173)
 npm run dev:client
 ```
 
-### Available Root Scripts
+### 3. Testing, Linting & Building
 
-| Command | Description |
-| :--- | :--- |
-| `npm run dev:client` | Start Vite frontend dev server (`client/`) |
-| `npm run dev:server` | Start Express backend with `--watch` (`server/`) |
-| `npm run build` | Build frontend production bundle (`client/dist/`) |
-| `npm run lint` | Run Oxlint across `client/` |
-| `npm start` | Start Express backend in production mode |
+```bash
+npm test          # Runs both server (node:test) and client (Vitest) test suites
+npm run lint      # Runs Oxlint on client/
+npm run build     # Builds client/dist/
+```
+
+---
+
+## Production Deployment
+
+1. **Database (MongoDB Atlas):** Create a cluster, enable automated backups, create a database user, and configure Network Access.
+2. **Backend (Render via `render.yaml`):**
+   - Deploy the `server/` service (`npm install` / `npm start`, health check `/api/health`).
+   - Set `NODE_ENV=production`, `COOKIE_SAME_SITE=none`, `MONGODB_URI`, `GOOGLE_CLIENT_ID`, and `CLIENT_ORIGIN=https://<your-vercel-domain>`.
+3. **Frontend (Vercel):**
+   - Set Root Directory to `client`.
+   - Set `VITE_API_URL=https://<your-render-domain>/api` and `VITE_GOOGLE_CLIENT_ID`.
+   - Add your production Vercel URL to Google Cloud Console **Authorized JavaScript origins**.
+
+See [docs/API.md](docs/API.md) for the full REST API reference.

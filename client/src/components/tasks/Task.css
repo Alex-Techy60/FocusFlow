@@ -26,6 +26,8 @@
   padding: 4px;
   border-radius: var(--radius-md);
   gap: 2px;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .task-tab {
